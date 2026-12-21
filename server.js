@@ -29,6 +29,23 @@ const MAX_AUTH_ATTEMPTS = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 const ALLOWED_FEATURES = ['format', 'order', 'reviews', 'calc', 'gallery', 'ranks', 'faq'];
 
+const ROLE_LEVELS = { owner: 100, admin: 70, moderator: 50, support: 30 };
+const ALL_PERMISSIONS = [
+  'users.view', 'users.ban', 'orders.view', 'orders.manage',
+  'tickets.manage', 'reviews.manage', 'announcements.manage',
+  'visitors.view', 'settings.basic', 'audit.view'
+];
+const ROLE_DEFAULT_PERMS = {
+  owner: ['*'],
+  admin: ['users.view', 'users.ban', 'orders.view', 'orders.manage', 'tickets.manage', 'reviews.manage', 'announcements.manage', 'visitors.view', 'settings.basic', 'audit.view'],
+  moderator: ['users.view', 'users.ban', 'tickets.manage', 'reviews.manage', 'visitors.view'],
+  support: ['users.view', 'tickets.manage', 'orders.view', 'visitors.view']
+};
+const ROLE_LABELS = { owner: 'OWNER', admin: 'ADMIN', moderator: 'MOD', support: 'SUPPORT' };
+const ROLE_COLORS = { owner: '#f59e0b', admin: '#38bdf8', moderator: '#a855f7', support: '#22c55e' };
+const STAFF_PROMO_ORDER = ['support', 'moderator', 'admin'];
+
+
 const defaultData = {
   settings: {
     brandTitle: 'FROST BOOST',
@@ -46,6 +63,9 @@ const defaultData = {
   announcements: [],
   activity: [],
   visitors: [],
+  staff: [],
+  auditLog: [],
+  security: { registrationEnabled: true, readOnlyMode: false },
   bannedDevices: [],
   sessionSecret: crypto.randomBytes(32).toString('hex')
 };
@@ -67,6 +87,11 @@ function readData() {
   data.announcements = Array.isArray(data.announcements) ? data.announcements : [];
   data.activity = Array.isArray(data.activity) ? data.activity : [];
   data.visitors = Array.isArray(data.visitors) ? data.visitors : [];
+  data.staff = Array.isArray(data.staff) ? data.staff : [];
+  data.auditLog = Array.isArray(data.auditLog) ? data.auditLog : [];
+  if (!data.security || typeof data.security !== 'object') data.security = { registrationEnabled: true, readOnlyMode: false };
+  if (typeof data.security.registrationEnabled !== 'boolean') data.security.registrationEnabled = true;
+  if (typeof data.security.readOnlyMode !== 'boolean') data.security.readOnlyMode = false;
   data.bannedDevices = Array.isArray(data.bannedDevices) ? data.bannedDevices : [];
   if (data.settings.ownerHandle === 'Uninp84') data.settings.ownerHandle = 'Uninp';
   if (!data.sessionSecret) data.sessionSecret = defaultData.sessionSecret;
@@ -91,7 +116,8 @@ function safeEqualPassword(input, expected) {
 
 function cleanupExpiredAdminTokens() {
   const now = Date.now();
-  for (const [token, createdAt] of adminTokens.entries()) {
+  for (const [token, entry] of adminTokens.entries()) {
+    const createdAt = typeof entry === 'number' ? entry : Number(entry.createdAt || 0);
     if (now - createdAt > TOKEN_TTL_MS) adminTokens.delete(token);
   }
 }
@@ -126,10 +152,117 @@ function recordActivity(type, text, details = {}) {
   writeData(data);
 }
 
+function getAdminSession(token) {
+  cleanupExpiredAdminTokens();
+  if (!token || !adminTokens.has(token)) return null;
+  const raw = adminTokens.get(token);
+  if (typeof raw === 'number') {
+    return { token, createdAt: raw, role: 'owner', name: 'Owner', userId: null, staffId: 'owner', tag: 'OWNER', tagColor: '#f59e0b', permissions: ['*'] };
+  }
+  if (raw.staffId && raw.staffId !== 'owner') {
+    const s = readData().staff.find((x) => x.id === raw.staffId);
+    if (!s || s.suspended) {
+      adminTokens.delete(token);
+      return null;
+    }
+    return {
+      token,
+      createdAt: raw.createdAt,
+      role: s.role,
+      name: s.name,
+      userId: s.userId,
+      staffId: s.id,
+      tag: s.tag || ROLE_LABELS[s.role] || 'STAFF',
+      tagColor: s.tagColor || ROLE_COLORS[s.role] || '#38bdf8',
+      permissions: Array.isArray(s.permissions) ? s.permissions : (ROLE_DEFAULT_PERMS[s.role] || [])
+    };
+  }
+  return { token, ...raw };
+}
+
+function hasPermission(session, perm) {
+  if (!session) return false;
+  if (session.role === 'owner') return true;
+  const perms = session.permissions || [];
+  return perms.includes('*') || perms.includes(perm);
+}
+
 function requireAdmin(req, res, next) {
-  const token = req.headers['x-admin-token'];
-  if (!isAdminTokenValid(token)) return res.status(401).json({ error: 'Unauthorized' });
+  const session = getAdminSession(req.headers['x-admin-token']);
+  if (!session) return res.status(401).json({ error: 'Unauthorized' });
+  req.adminSession = session;
   next();
+}
+
+function requireOwner(req, res, next) {
+  const session = getAdminSession(req.headers['x-admin-token']);
+  if (!session) return res.status(401).json({ error: 'Unauthorized' });
+  if (session.role !== 'owner') return res.status(403).json({ error: 'Доступно только владельцу (Owner)' });
+  req.adminSession = session;
+  next();
+}
+
+function requirePerm(perm) {
+  return (req, res, next) => {
+    const session = getAdminSession(req.headers['x-admin-token']);
+    if (!session) return res.status(401).json({ error: 'Unauthorized' });
+    if (!hasPermission(session, perm)) return res.status(403).json({ error: `Недостаточно прав (${perm})` });
+    req.adminSession = session;
+    next();
+  };
+}
+
+function writeAudit(session, action, target = '', details = '') {
+  const data = readData();
+  const entry = {
+    id: crypto.randomUUID(),
+    actor: session ? session.name : 'System',
+    actorRole: session ? session.role : 'system',
+    action: String(action || '').slice(0, 120),
+    target: String(target || '').slice(0, 120),
+    details: String(details || '').slice(0, 260),
+    at: new Date().toISOString()
+  };
+  data.auditLog.unshift(entry);
+  data.auditLog = data.auditLog.slice(0, 500);
+  writeData(data);
+  publishLive('audit_added', { entry }, 'admin');
+  return entry;
+}
+
+function publicStaff(s) {
+  return {
+    id: s.id,
+    userId: s.userId,
+    name: s.name,
+    email: s.email || '',
+    role: s.role,
+    level: ROLE_LEVELS[s.role] || 10,
+    tag: s.tag || ROLE_LABELS[s.role] || 'STAFF',
+    tagColor: s.tagColor || ROLE_COLORS[s.role] || '#38bdf8',
+    permissions: Array.isArray(s.permissions) ? s.permissions : (ROLE_DEFAULT_PERMS[s.role] || []),
+    suspended: Boolean(s.suspended),
+    assignedBy: s.assignedBy || 'Owner',
+    assignedAt: s.assignedAt || s.createdAt || new Date().toISOString(),
+    hasPassword: Boolean(s.passwordHash)
+  };
+}
+
+function disconnectAdminSessionsForStaff(staffId) {
+  for (const [tok, entry] of adminTokens.entries()) {
+    if (typeof entry === 'object' && entry.staffId === staffId) {
+      adminTokens.delete(tok);
+      for (const client of liveStreams) {
+        if (client.adminToken === tok) {
+          try {
+            client.res.write(`event: update\ndata: ${JSON.stringify({ type: 'admin_session_expired', data: { reason: 'Права изменены или сняты Owner' }, at: new Date().toISOString() })}\n\n`);
+            client.res.end();
+          } catch (_) {}
+          liveStreams.delete(client);
+        }
+      }
+    }
+  }
 }
 
 function getSessionSecret() {
@@ -424,6 +557,9 @@ app.post('/api/auth/register', async (req, res) => {
   if (name.length < 2) return res.status(400).json({ error: 'Имя должно содержать минимум 2 символа' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Введите корректную почту' });
   if (password.length < 8 || password.length > 128) return res.status(400).json({ error: 'Пароль должен содержать от 8 до 128 символов' });
+  if (readData().security && readData().security.registrationEnabled === false) {
+    return res.status(403).json({ error: 'Регистрация временно закрыта владельцем.' });
+  }
   const deviceId = req.headers['x-device-id'] || req.body?.deviceId;
   if (deviceIsBanned(deviceId)) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
   const data = readData();
@@ -526,26 +662,103 @@ app.post('/api/reviews/submit', (req, res) => {
   res.json({ ok: true, id: review.id });
 });
 
-// Admin login.
-app.post('/api/login', (req, res) => {
-  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server' });
+// Admin & Owner login (supports Owner ADMIN_PASSWORD or assigned admin identifier + scrypt password).
+app.post('/api/login', async (req, res) => {
   const ip = getClientIp(req);
   const now = Date.now();
   const entry = loginAttempts.get(ip);
   if (entry && now < entry.resetAt && entry.count >= MAX_ADMIN_ATTEMPTS) return res.status(429).json({ error: 'Too many attempts' });
   if (!entry || now >= entry.resetAt) loginAttempts.set(ip, { count: 0, resetAt: now + WINDOW_MS });
-  if (!safeEqualPassword(req.body?.password, ADMIN_PASSWORD)) {
-    loginAttempts.get(ip).count += 1;
-    return res.status(403).json({ error: 'Wrong password' });
+
+  const identifier = String(req.body?.identifier || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  if (!password) return res.status(400).json({ error: 'Введите пароль' });
+
+  const data = readData();
+  let sessionObj = null;
+
+  if (!identifier && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
+    sessionObj = {
+      createdAt: now,
+      role: 'owner',
+      name: data.settings.ownerHandle || 'Owner',
+      userId: null,
+      staffId: 'owner',
+      tag: 'OWNER',
+      tagColor: '#f59e0b',
+      permissions: ['*']
+    };
+  } else {
+    const candidate = data.staff.find((s) =>
+      !s.suspended && s.passwordHash && (
+        !identifier ||
+        String(s.email || '').toLowerCase() === identifier ||
+        String(s.name || '').toLowerCase() === identifier
+      )
+    );
+    if (identifier && candidate && (await verifyPassword(password, candidate.passwordHash))) {
+      sessionObj = {
+        createdAt: now,
+        role: candidate.role,
+        name: candidate.name,
+        userId: candidate.userId,
+        staffId: candidate.id,
+        tag: candidate.tag || ROLE_LABELS[candidate.role] || 'STAFF',
+        tagColor: candidate.tagColor || ROLE_COLORS[candidate.role] || '#38bdf8',
+        permissions: Array.isArray(candidate.permissions) ? candidate.permissions : (ROLE_DEFAULT_PERMS[candidate.role] || [])
+      };
+    } else if (!identifier) {
+      for (const s of data.staff) {
+        if (!s.suspended && s.passwordHash && (await verifyPassword(password, s.passwordHash))) {
+          sessionObj = {
+            createdAt: now,
+            role: s.role,
+            name: s.name,
+            userId: s.userId,
+            staffId: s.id,
+            tag: s.tag || ROLE_LABELS[s.role] || 'STAFF',
+            tagColor: s.tagColor || ROLE_COLORS[s.role] || '#38bdf8',
+            permissions: Array.isArray(s.permissions) ? s.permissions : (ROLE_DEFAULT_PERMS[s.role] || [])
+          };
+          break;
+        }
+      }
+    }
+    if (!sessionObj && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
+      sessionObj = {
+        createdAt: now,
+        role: 'owner',
+        name: data.settings.ownerHandle || 'Owner',
+        userId: null,
+        staffId: 'owner',
+        tag: 'OWNER',
+        tagColor: '#f59e0b',
+        permissions: ['*']
+      };
+    }
   }
+
+  if (!sessionObj) {
+    if (!ADMIN_PASSWORD && data.staff.length === 0) return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server' });
+    loginAttempts.get(ip).count += 1;
+    return res.status(403).json({ error: 'Неверный логин или пароль' });
+  }
+
   loginAttempts.delete(ip);
   cleanupExpiredAdminTokens();
   const token = crypto.randomBytes(32).toString('hex');
-  adminTokens.set(token, now);
-  const data = readData();
+  adminTokens.set(token, sessionObj);
+  writeAudit(sessionObj, 'Вход в панель', sessionObj.role.toUpperCase());
+
   res.json({
-    token, settings: data.settings, reviews: data.reviews, orders: data.orders,
-    users: data.users.map(publicUser), userCount: data.users.length
+    token,
+    session: { role: sessionObj.role, name: sessionObj.name, tag: sessionObj.tag, tagColor: sessionObj.tagColor, permissions: sessionObj.permissions },
+    settings: data.settings,
+    security: data.security,
+    reviews: data.reviews,
+    orders: data.orders,
+    users: data.users.map(publicUser),
+    userCount: data.users.length
   });
 });
 
@@ -571,7 +784,7 @@ app.post('/api/orders', (req, res) => {
 });
 
 // Protected admin endpoints.
-app.put('/api/orders', requireAdmin, (req, res) => {
+app.put('/api/orders', requirePerm('orders.manage'), (req, res) => {
   const data = readData();
   data.orders = Array.isArray(req.body.orders) ? req.body.orders.slice(0, 500) : [];
   writeData(data);
@@ -579,7 +792,7 @@ app.put('/api/orders', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-app.put('/api/settings', requireAdmin, (req, res) => {
+app.put('/api/settings', requirePerm('settings.basic'), (req, res) => {
   const data = readData();
   const body = req.body || {};
   const next = { ...data.settings };
@@ -615,7 +828,7 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
   res.json({ users: data.users.map(publicUser), total: data.users.length });
 });
 
-app.patch('/api/admin/users/:id/ban', requireAdmin, (req, res) => {
+app.patch('/api/admin/users/:id/ban', requirePerm('users.ban'), (req, res) => {
   const data = readData();
   const user = data.users.find((item) => item.id === req.params.id);
   if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
@@ -639,6 +852,7 @@ app.patch('/api/admin/users/:id/ban', requireAdmin, (req, res) => {
   recordActivity('ban', `${banned ? 'Заблокирован' : 'Разблокирован'} аккаунт: ${user.name || user.email}`);
   publishLive('users_changed', { user: userView, action: banned ? 'banned' : 'unbanned' }, 'admin');
   publishLive(banned ? 'account_banned' : 'account_unbanned', { reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null, deviceBanned: Boolean(user.deviceBanned) }, 'user', user.id);
+  writeAudit(req.adminSession, banned ? 'Бан пользователя' : 'Разбан пользователя', user.name, user.banReason || '');
   res.json({ ok: true, user: userView });
 });
 
@@ -659,7 +873,7 @@ app.get('/api/tickets/mine', requireUser, (req, res) => {
   res.json({ tickets: data.tickets.filter((t) => t.userId === req.account.id).map((t) => ({ id:t.id, subject:t.subject, messages:t.messages, status:t.status, createdAt:t.createdAt, updatedAt:t.updatedAt })) });
 });
 app.get('/api/admin/tickets', requireAdmin, (req, res) => res.json({ tickets: readData().tickets }));
-app.patch('/api/admin/tickets/:id', requireAdmin, (req, res) => {
+app.patch('/api/admin/tickets/:id', requirePerm('tickets.manage'), (req, res) => {
   const data = readData(), ticket = data.tickets.find((t) => t.id === req.params.id);
   if (!ticket) return res.status(404).json({ error: 'Тикет не найден' });
   const reply = String(req.body?.reply || '').trim().slice(0, 2000);
@@ -671,7 +885,7 @@ app.patch('/api/admin/tickets/:id', requireAdmin, (req, res) => {
   publishLive('ticket_updated', { ticketId: ticket.id, status: ticket.status }, 'user', ticket.userId);
   res.json({ ok:true, ticket });
 });
-app.post('/api/admin/announcements', requireAdmin, (req, res) => {
+app.post('/api/admin/announcements', requirePerm('announcements.manage'), (req, res) => {
   const text = String(req.body?.text || '').trim().slice(0, 500);
   if (text.length < 2) return res.status(400).json({ error: 'Введите текст объявления.' });
   const data = readData(); const item = { id: crypto.randomUUID(), text, active: true, createdAt: new Date().toISOString() };
@@ -680,13 +894,13 @@ app.post('/api/admin/announcements', requireAdmin, (req, res) => {
   publishLive('announcements_updated', { action: 'created' }, 'all');
   res.status(201).json({ ok:true, announcement:item });
 });
-app.delete('/api/admin/announcements/:id', requireAdmin, (req, res) => {
+app.delete('/api/admin/announcements/:id', requirePerm('announcements.manage'), (req, res) => {
   const data = readData(); data.announcements = data.announcements.filter((a) => a.id !== req.params.id); writeData(data);
   publishLive('announcements_updated', { action: 'deleted' }, 'all');
   res.json({ok:true});
 });
 
-app.post('/api/reviews', requireAdmin, (req, res) => {
+app.post('/api/reviews', requirePerm('reviews.manage'), (req, res) => {
   const data = readData();
   data.reviews.unshift(req.body);
   writeData(data);
@@ -694,7 +908,7 @@ app.post('/api/reviews', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-app.put('/api/reviews/:id', requireAdmin, (req, res) => {
+app.put('/api/reviews/:id', requirePerm('reviews.manage'), (req, res) => {
   const data = readData();
   const id = Number(req.params.id);
   const index = data.reviews.findIndex((review) => Number(review.id) === id);
@@ -705,13 +919,318 @@ app.put('/api/reviews/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete('/api/reviews/:id', requireAdmin, (req, res) => {
+app.delete('/api/reviews/:id', requirePerm('reviews.manage'), (req, res) => {
   const data = readData();
   const id = Number(req.params.id);
   data.reviews = data.reviews.filter((review) => Number(review.id) !== id);
   writeData(data);
   publishLive('reviews_updated', {}, 'all');
   res.json({ ok: true });
+});
+
+
+// ===========================================================================
+// RBAC & Owner Command Suite API (persisted in data.json)
+// ===========================================================================
+app.get('/api/admin/session', requireAdmin, (req, res) => {
+  const s = req.adminSession;
+  res.json({
+    session: { role: s.role, name: s.name, tag: s.tag, tagColor: s.tagColor, permissions: s.permissions, staffId: s.staffId },
+    security: readData().security
+  });
+});
+
+app.get('/api/owner/roles', requireAdmin, (req, res) => {
+  res.json({
+    roles: Object.keys(ROLE_LEVELS).map((id) => ({
+      id,
+      label: ROLE_LABELS[id],
+      level: ROLE_LEVELS[id],
+      color: ROLE_COLORS[id],
+      defaultPermissions: ROLE_DEFAULT_PERMS[id]
+    })),
+    allPermissions: ALL_PERMISSIONS
+  });
+});
+
+app.get('/api/owner/dashboard', requireAdmin, (req, res) => {
+  const data = readData();
+  const mem = process.memoryUsage();
+  let dbSize = 0;
+  try { dbSize = fs.statSync(DATA_FILE).size; } catch (_) {}
+  const activeAdmins = Array.from(adminTokens.keys()).map((t) => getAdminSession(t)).filter(Boolean);
+  res.json({
+    uptimeSec: Math.floor(process.uptime()),
+    nodeVersion: process.version,
+    memoryMb: Math.round(mem.rss / 1024 / 1024),
+    dbSizeKb: Math.round(dbSize / 1024),
+    storageEngine: 'JSON (data.json)',
+    onlineTabs: currentOnlineCount(),
+    activeAdminSessions: activeAdmins.length,
+    totals: {
+      users: data.users.length,
+      bannedUsers: data.users.filter((u) => u.isBanned).length,
+      staff: data.staff.length,
+      orders: data.orders.length,
+      reviews: data.reviews.length,
+      tickets: data.tickets.length,
+      openTickets: data.tickets.filter((t) => t.status === 'open').length,
+      visitors: data.visitors.length,
+      audit: data.auditLog.length
+    },
+    security: data.security,
+    staff: data.staff.map(publicStaff),
+    users: req.adminSession.role === 'owner'
+      ? data.users.map((u) => ({ ...publicUser(u), ownerNote: u.ownerNote || '' }))
+      : data.users.map(publicUser),
+    auditLog: (req.adminSession.role === 'owner' || hasPermission(req.adminSession, 'audit.view'))
+      ? data.auditLog.slice(0, 150)
+      : []
+  });
+});
+
+app.get('/api/owner/audit', requirePerm('audit.view'), (req, res) => {
+  const data = readData();
+  const actor = String(req.query.actor || '').trim().toLowerCase();
+  const items = actor
+    ? data.auditLog.filter((a) => String(a.actor || '').toLowerCase().includes(actor) || String(a.action || '').toLowerCase().includes(actor) || String(a.target || '').toLowerCase().includes(actor))
+    : data.auditLog;
+  res.json({ auditLog: items.slice(0, 200) });
+});
+
+app.post('/api/owner/admins/assign', requireOwner, async (req, res) => {
+  const { userId, role, tag, tagColor, permissions, password } = req.body || {};
+  if (!STAFF_PROMO_ORDER.includes(role)) return res.status(400).json({ error: 'Недопустимая роль' });
+  const data = readData();
+  const user = data.users.find((u) => u.id === userId);
+  if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
+  if (data.staff.some((s) => s.userId === user.id)) return res.status(409).json({ error: 'Этот пользователь уже назначен администратором' });
+
+  const cleanPerms = Array.isArray(permissions)
+    ? permissions.filter((p) => ALL_PERMISSIONS.includes(p))
+    : ROLE_DEFAULT_PERMS[role];
+  const pwHash = password && String(password).length >= 6
+    ? await hashPassword(String(password))
+    : (user.passwordHash || null);
+
+  if (!pwHash) return res.status(400).json({ error: 'Задайте пароль (минимум 6 символов) для входа этого админа' });
+
+  const rec = {
+    id: crypto.randomUUID(),
+    userId: user.id,
+    name: user.name,
+    email: user.email,
+    role,
+    tag: String(tag || ROLE_LABELS[role]).trim().toUpperCase().slice(0, 16),
+    tagColor: /^#[0-9a-f]{6}$/i.test(String(tagColor || '')) ? String(tagColor) : ROLE_COLORS[role],
+    permissions: cleanPerms,
+    suspended: false,
+    passwordHash: pwHash,
+    assignedBy: req.adminSession.name,
+    assignedAt: new Date().toISOString()
+  };
+  data.staff.unshift(rec);
+  writeData(data);
+  writeAudit(req.adminSession, 'Назначил администратора', user.name, `Роль: ${role.toUpperCase()}, тег: ${rec.tag}`);
+  publishLive('staff_updated', { staff: readData().staff.map(publicStaff) }, 'admin');
+  res.status(201).json({ ok: true, staff: publicStaff(rec) });
+});
+
+app.patch('/api/owner/admins/:userId', requireOwner, async (req, res) => {
+  const data = readData();
+  const s = data.staff.find((x) => x.userId === req.params.userId || x.id === req.params.userId);
+  if (!s) return res.status(404).json({ error: 'Администратор не найден' });
+  const { action, role, tag, tagColor, permissions, suspended, newPassword } = req.body || {};
+  const changes = [];
+
+  if (action === 'promote') {
+    const idx = STAFF_PROMO_ORDER.indexOf(s.role);
+    if (idx !== -1 && idx < STAFF_PROMO_ORDER.length - 1) {
+      s.role = STAFF_PROMO_ORDER[idx + 1];
+      s.permissions = ROLE_DEFAULT_PERMS[s.role];
+      s.tag = ROLE_LABELS[s.role];
+      s.tagColor = ROLE_COLORS[s.role];
+      changes.push(`Повышен до ${s.role.toUpperCase()}`);
+    }
+  } else if (action === 'demote') {
+    const idx = STAFF_PROMO_ORDER.indexOf(s.role);
+    if (idx > 0) {
+      s.role = STAFF_PROMO_ORDER[idx - 1];
+      s.permissions = ROLE_DEFAULT_PERMS[s.role];
+      s.tag = ROLE_LABELS[s.role];
+      s.tagColor = ROLE_COLORS[s.role];
+      changes.push(`Понижен до ${s.role.toUpperCase()}`);
+    }
+  }
+
+  if (role && STAFF_PROMO_ORDER.includes(role)) {
+    s.role = role;
+    changes.push(`Роль: ${role.toUpperCase()}`);
+  }
+  if (Array.isArray(permissions)) {
+    s.permissions = permissions.filter((p) => ALL_PERMISSIONS.includes(p));
+    changes.push(`Права обновлены (${s.permissions.length})`);
+  }
+  if (typeof tag === 'string' && tag.trim()) s.tag = tag.trim().toUpperCase().slice(0, 16);
+  if (typeof tagColor === 'string' && /^#[0-9a-f]{6}$/i.test(tagColor)) s.tagColor = tagColor;
+  if (typeof suspended === 'boolean') {
+    s.suspended = suspended;
+    changes.push(suspended ? 'Приостановлен' : 'Активирован');
+  }
+  if (newPassword && String(newPassword).length >= 6) {
+    s.passwordHash = await hashPassword(String(newPassword));
+    changes.push('Пароль сброшен');
+  }
+
+  writeData(data);
+  if (s.suspended) disconnectAdminSessionsForStaff(s.id);
+  writeAudit(req.adminSession, 'Изменил права админа', s.name, changes.join(', ') || 'Обновлён профиль');
+  publishLive('staff_updated', { staff: readData().staff.map(publicStaff) }, 'admin');
+  res.json({ ok: true, staff: publicStaff(s) });
+});
+
+app.delete('/api/owner/admins/:userId', requireOwner, (req, res) => {
+  const data = readData();
+  const s = data.staff.find((x) => x.userId === req.params.userId || x.id === req.params.userId);
+  if (!s) return res.status(404).json({ error: 'Администратор не найден' });
+  data.staff = data.staff.filter((x) => x.id !== s.id);
+  writeData(data);
+  disconnectAdminSessionsForStaff(s.id);
+  writeAudit(req.adminSession, 'Снял права администратора', s.name, `Бывшая роль: ${s.role.toUpperCase()}`);
+  publishLive('staff_updated', { staff: readData().staff.map(publicStaff) }, 'admin');
+  res.json({ ok: true });
+});
+
+app.patch('/api/owner/users/:id/note', requireOwner, (req, res) => {
+  const data = readData();
+  const user = data.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
+  user.ownerNote = String(req.body?.note || '').slice(0, 300);
+  writeData(data);
+  writeAudit(req.adminSession, 'Заметка Owner о пользователе', user.name);
+  res.json({ ok: true, ownerNote: user.ownerNote });
+});
+
+app.post('/api/owner/users/:id/force-logout', requireOwner, (req, res) => {
+  const data = readData();
+  const user = data.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
+  user.authVersion = Number(user.authVersion || 0) + 1;
+  writeData(data);
+  for (const client of liveStreams) {
+    if (client.role === 'user' && client.userId === user.id) {
+      try {
+        client.res.write(`event: update\ndata: ${JSON.stringify({ type: 'user_force_logout', data: {}, at: new Date().toISOString() })}\n\n`);
+        client.res.end();
+      } catch (_) {}
+      liveStreams.delete(client);
+    }
+  }
+  writeAudit(req.adminSession, 'Принудительный выход', user.name);
+  res.json({ ok: true });
+});
+
+app.delete('/api/owner/users/:id', requireOwner, (req, res) => {
+  const data = readData();
+  const user = data.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
+  data.users = data.users.filter((u) => u.id !== user.id);
+  const staffRec = data.staff.find((s) => s.userId === user.id);
+  if (staffRec) {
+    data.staff = data.staff.filter((s) => s.id !== staffRec.id);
+    disconnectAdminSessionsForStaff(staffRec.id);
+  }
+  writeData(data);
+  writeAudit(req.adminSession, 'Удалил аккаунт пользователя', user.name, user.email);
+  publishLive('user_deleted', { userId: user.id }, 'admin');
+  res.json({ ok: true });
+});
+
+app.patch('/api/owner/security/settings', requireOwner, (req, res) => {
+  const data = readData();
+  if (typeof req.body?.registrationEnabled === 'boolean') data.security.registrationEnabled = req.body.registrationEnabled;
+  if (typeof req.body?.readOnlyMode === 'boolean') data.security.readOnlyMode = req.body.readOnlyMode;
+  writeData(data);
+  writeAudit(req.adminSession, 'Изменил настройки безопасности', '', JSON.stringify(data.security));
+  publishLive('security_updated', { security: data.security }, 'all');
+  res.json({ ok: true, security: data.security });
+});
+
+app.post('/api/owner/security/revoke-all-sessions', requireOwner, (req, res) => {
+  const current = req.adminSession.token;
+  let revoked = 0;
+  for (const tok of Array.from(adminTokens.keys())) {
+    if (tok !== current) {
+      adminTokens.delete(tok);
+      revoked += 1;
+    }
+  }
+  for (const client of Array.from(liveStreams)) {
+    if (client.role === 'admin' && client.adminToken !== current) {
+      try {
+        client.res.write(`event: update\ndata: ${JSON.stringify({ type: 'admin_session_expired', data: { reason: 'Panic Reset выполнен Owner' }, at: new Date().toISOString() })}\n\n`);
+        client.res.end();
+      } catch (_) {}
+      liveStreams.delete(client);
+    }
+  }
+  writeAudit(req.adminSession, 'PANIC: сброс всех админ-сессий', '', `Завершено сессий: ${revoked}`);
+  res.json({ ok: true, revoked });
+});
+
+app.post('/api/owner/broadcast', requireOwner, (req, res) => {
+  const text = String(req.body?.text || '').trim().slice(0, 260);
+  const level = ['info', 'success', 'warning'].includes(req.body?.level) ? req.body.level : 'info';
+  if (text.length < 2) return res.status(400).json({ error: 'Введите текст уведомления' });
+  publishLive('owner_broadcast', { text, level, from: req.adminSession.name }, 'all');
+  writeAudit(req.adminSession, 'Broadcast-рассылка всем онлайн', level, text);
+  res.json({ ok: true, sentToTabs: currentOnlineCount() });
+});
+
+app.get('/api/owner/db/export', requireOwner, (req, res) => {
+  const data = readData();
+  const safeCopy = {
+    exportedAt: new Date().toISOString(),
+    settings: data.settings,
+    security: data.security,
+    users: data.users.map((u) => ({ ...publicUser(u), ownerNote: u.ownerNote || '' })),
+    staff: data.staff.map(publicStaff),
+    orders: data.orders,
+    reviews: data.reviews,
+    tickets: data.tickets,
+    announcements: data.announcements,
+    visitors: data.visitors,
+    auditLog: data.auditLog
+  };
+  writeAudit(req.adminSession, 'Экспорт резервной копии БД', 'data.json');
+  res.setHeader('Content-Disposition', `attachment; filename="frost-boost-backup-${Date.now()}.json"`);
+  res.json(safeCopy);
+});
+
+app.post('/api/owner/db/cleanup', requireOwner, (req, res) => {
+  const data = readData();
+  const now = Date.now();
+  const prevBans = data.bannedDevices.length;
+  data.bannedDevices = data.bannedDevices.filter((b) => !b.until || new Date(b.until).getTime() > now);
+  const removedBans = prevBans - data.bannedDevices.length;
+  const prevAudit = data.auditLog.length;
+  data.auditLog = data.auditLog.slice(0, 150);
+  const removedAudit = prevAudit - data.auditLog.length;
+  const prevVis = data.visitors.length;
+  data.visitors = data.visitors.slice(0, 150);
+  const removedVis = prevVis - data.visitors.length;
+  writeData(data);
+  writeAudit(req.adminSession, 'Очистка базы данных', '', `банов: ${removedBans}, логов: ${removedAudit}, визитов: ${removedVis}`);
+  res.json({ ok: true, removedBans, removedAudit, removedVis });
+});
+
+app.post('/api/owner/orders/clear', requireOwner, (req, res) => {
+  const data = readData();
+  const count = data.orders.length;
+  data.orders = [];
+  writeData(data);
+  writeAudit(req.adminSession, 'Очистил список заявок', '', `Удалено: ${count}`);
+  res.json({ ok: true, cleared: count });
 });
 
 app.listen(PORT, () => console.log(`FROST BOOST server running on http://localhost:${PORT}`));

@@ -76,3 +76,10 @@ ADMIN_PASSWORD="your-strong-admin-password" npm start
 - Uses the existing SSE stream (`/api/events`) to push live `visitors_updated` updates to the admin panel without page reloads.
 - Admin endpoint: `GET /api/admin/visitors` (protected by `requireAdmin`).
 - Admin panel section **«Посетители: сейчас и ранее»** includes live online/total counters, filters (`Все`, `Сейчас на сайте`, `Были ранее`, `Аккаунты`, `Гости`), and search by name, email, or device.
+
+### RBAC & Liquid Glass Owner Command Panel — v1.5.0
+- Role hierarchy: `OWNER` (level 100, full access `*`), `ADMIN` (70), `MOD` (50), `SUPPORT` (30).
+- Owner can assign registered users as admins with granular permissions, custom tags, and individual `scrypt` passwords; promote/demote/revoke rights at any time (revocation immediately drops active admin sessions and SSE streams).
+- Persistent audit log (`auditLog`, up to 500 entries) records logins, role changes, bans, notes, DB cleanups, broadcasts, and panic resets.
+- Owner-only **Liquid Glass** command panel (`♛ Owner Command`): live system metrics, staff manager, audit viewer, user manager (private notes, force logout, delete), live SSE broadcast, backup JSON export, DB cleanup, registration lock, Read-Only toggle, and Panic Reset button.
+- Note on database: this uploaded build persists data in JSON (`DATA_FILE`, e.g. `/var/data/data.json` on Render Persistent Disk), not Neon PostgreSQL.

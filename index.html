@@ -1251,6 +1251,86 @@
     .vis-badge.admin { color:#6ee7b7; border-color:rgba(52,211,153,0.45); background:rgba(16,185,129,0.14); }
     .vis-badge.user { color:#7dd3fc; border-color:rgba(56,189,248,0.45); background:rgba(56,189,248,0.12); }
     .vis-meta { font-size:11px; color:#94a3b8; margin-top:2px; }
+  
+    /* === Liquid Glass Owner Command Suite === */
+    .owner-launch-btn {
+      position: fixed; right: 18px; bottom: 72px; z-index: 860; display: none;
+      align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(56,189,248,0.22));
+      backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid rgba(251,191,36,0.58); color: #fef3c7;
+      font-size: 13px; font-weight: 800; letter-spacing: 0.02em; cursor: pointer;
+      box-shadow: 0 12px 34px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .owner-launch-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(245,158,11,0.28), inset 0 1px 0 rgba(255,255,255,0.45); }
+    .owner-launch-btn.show { display: inline-flex; }
+
+    .lg-backdrop {
+      position: fixed; inset: 0; z-index: 980; display: none;
+      background: rgba(3,7,14,0.72); backdrop-filter: blur(18px) saturate(140%);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .lg-backdrop.open { display: flex; }
+    .lg-shell {
+      width: min(96vw, 1120px); height: min(92vh, 760px);
+      display: grid; grid-template-columns: 230px 1fr; overflow: hidden;
+      border-radius: 26px;
+      background: linear-gradient(160deg, rgba(22,33,48,0.82), rgba(9,14,22,0.92));
+      border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 36px 90px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.26);
+    }
+    @media (max-width: 820px) { .lg-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 94vh; } }
+    .lg-side {
+      background: rgba(255,255,255,0.04); border-right: 1px solid rgba(255,255,255,0.12);
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+    }
+    .lg-brand { display:flex; align-items:center; justify-content:space-between; padding: 4px 8px 14px; border-bottom:1px solid rgba(255,255,255,0.1); margin-bottom:6px; }
+    .lg-brand strong { font-size: 14px; letter-spacing: 0.06em; color: #fef3c7; }
+    .lg-nav {
+      display:flex; align-items:center; gap:9px; padding:10px 12px; border-radius:14px;
+      border:1px solid transparent; background:transparent; color:#b6c7d9;
+      font-size:13px; font-weight:650; cursor:pointer; text-align:left; transition:0.15s;
+    }
+    .lg-nav:hover { background:rgba(255,255,255,0.07); color:#fff; }
+    .lg-nav.active {
+      background: linear-gradient(135deg, rgba(245,158,11,0.24), rgba(56,189,248,0.16));
+      border-color: rgba(251,191,36,0.45); color:#fff;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+    }
+    .lg-main { padding: 20px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .lg-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .lg-head h3 { margin:0; font-size:21px; font-weight:800; color:#fff; }
+    .lg-kpis { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; }
+    @media (max-width: 720px) { .lg-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .lg-card {
+      background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px; padding: 14px 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+    }
+    .lg-kpi-lbl { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; }
+    .lg-kpi-val { font-size: 24px; font-weight: 850; color: #f8fafc; margin-top: 4px; }
+    .lg-row {
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+      padding: 11px 13px; border-radius: 14px;
+      background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.1); margin-top: 8px;
+      font-size: 13px;
+    }
+    .lg-pill {
+      display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px;
+      font-size:11px; font-weight:800; border:1px solid currentColor;
+    }
+    .lg-btn {
+      padding:7px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.2);
+      background:rgba(255,255,255,0.08); color:#fff; font-size:12px; font-weight:700; cursor:pointer;
+    }
+    .lg-btn:hover { background:rgba(255,255,255,0.16); }
+    .lg-btn-gold { background:rgba(245,158,11,0.25); border-color:rgba(251,191,36,0.55); color:#fde68a; }
+    .lg-btn-danger { background:rgba(244,63,94,0.22); border-color:rgba(251,113,133,0.5); color:#fda4af; }
+    .lg-perms { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:6px; margin-top:8px; font-size:12px; }
+    .lg-perms label { display:flex; align-items:center; gap:6px; color:#cbd5e1; cursor:pointer; }
+    .lg-tab { display:none; }
+    .lg-tab.active { display:block; }
   </style>
 </head>
 <body>
@@ -2008,6 +2088,7 @@
         <div id="adminLockBox" class="glass-tile" style="padding:20px;">
           <label class="admin-label" for="adminPinInput">Введите пароль администратора</label>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="text" class="order-input" id="adminIdInput" placeholder="Email/ник (для админов)" autocomplete="off" style="max-width:210px;" />
             <input type="password" class="order-input" id="adminPinInput" placeholder="Пароль" style="max-width:220px;" />
             <button type="button" class="pill-btn pill-primary" id="adminUnlockBtn" style="flex:0 0 auto; padding:10px 22px;">Войти</button>
           </div>
@@ -3515,7 +3596,7 @@
           const res = await fetch('/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: pin }),
+            body: JSON.stringify({ identifier: (document.getElementById('adminIdInput')?.value || '').trim(), password: pin }),
           });
           if (res.status === 429) {
             showToast('Слишком много попыток. Подождите 15 минут');
@@ -3527,7 +3608,7 @@
           }
           if (!res.ok) { showToast('Неверный пароль'); return; }
           const data = await res.json();
-          adminToken = data.token;
+          adminToken = data.token; window.__fbAdminSession = data.session || { role: 'owner', name: 'Owner', tag: 'OWNER', permissions: ['*'] }; if (window.__fbUpdateOwnerBtn) window.__fbUpdateOwnerBtn();
           if (Array.isArray(data.orders)) savedOrders = data.orders;
           if (Array.isArray(data.reviews)) reviews = data.reviews;
           if (Array.isArray(data.users)) registeredUsers = data.users;
@@ -3808,6 +3889,401 @@
       const searchEl = document.getElementById('admVisitorsSearch');
       if (searchEl) searchEl.addEventListener('input', renderVisitors);
     })();
+
+    // === Owner Command Suite & RBAC ===
+    (function() {
+      const PERM_LABELS = {
+        'users.view': 'Просмотр пользователей',
+        'users.ban': 'Бан / разбан',
+        'orders.view': 'Просмотр заявок',
+        'orders.manage': 'Управление заявками',
+        'tickets.manage': 'Ответы в тикетах',
+        'reviews.manage': 'Модерация отзывов',
+        'announcements.manage': 'Объявления',
+        'visitors.view': 'Список посетителей',
+        'settings.basic': 'Базовые настройки',
+        'audit.view': 'История действий'
+      };
+      let dash = null;
+      let roleDefs = null;
+
+      function escO(s) {
+        return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+      }
+      async function oFetch(url, opts = {}) {
+        const headers = { 'Content-Type': 'application/json', 'x-admin-token': adminToken, ...(opts.headers || {}) };
+        const res = await fetch(url, { ...opts, headers });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || 'Ошибка запроса');
+        return d;
+      }
+
+      window.__fbUpdateOwnerBtn = function() {
+        const btn = document.getElementById('ownerLaunchBtn');
+        if (!btn) return;
+        const isOwner = Boolean(adminToken && window.__fbAdminSession && window.__fbAdminSession.role === 'owner');
+        btn.classList.toggle('show', isOwner);
+      };
+
+      async function loadRoles() {
+        try {
+          roleDefs = await oFetch('/api/owner/roles');
+          renderPermChecks(document.getElementById('owPickRole').value);
+        } catch (_) {}
+      }
+
+      function renderPermChecks(roleId) {
+        const box = document.getElementById('owPermsBox');
+        if (!box || !roleDefs) return;
+        const def = (roleDefs.roles.find((r) => r.id === roleId) || {}).defaultPermissions || [];
+        box.innerHTML = roleDefs.allPermissions.map((p) =>
+          '<label><input type="checkbox" class="ow-perm-cb" value="' + p + '" ' + (def.includes(p) ? 'checked' : '') + ' /> ' + (PERM_LABELS[p] || p) + '</label>'
+        ).join('');
+      }
+
+      window.__fbOwnerRefresh = async function() {
+        if (!adminToken || !window.__fbAdminSession || window.__fbAdminSession.role !== 'owner') return;
+        try {
+          dash = await oFetch('/api/owner/dashboard');
+          renderOverview();
+          renderStaff();
+          renderAudit();
+          renderUsers();
+          document.getElementById('owRegToggle').checked = dash.security.registrationEnabled !== false;
+          document.getElementById('owReadOnlyToggle').checked = Boolean(dash.security.readOnlyMode);
+        } catch (e) { showToast(e.message); }
+      };
+
+      function renderOverview() {
+        if (!dash) return;
+        const k = dash.totals;
+        document.getElementById('lgKpis').innerHTML = [
+          ['Онлайн вкладок', dash.onlineTabs],
+          ['Пользователей', k.users],
+          ['Админов (RBAC)', k.staff],
+          ['Забанено', k.bannedUsers],
+          ['Заявок', k.orders],
+          ['Открытых тикетов', k.openTickets],
+          ['Посетителей (база)', k.visitors],
+          ['Записей аудита', k.audit]
+        ].map(([l, v]) => '<div class="lg-card"><div class="lg-kpi-lbl">' + l + '</div><div class="lg-kpi-val">' + v + '</div></div>').join('');
+        document.getElementById('lgSysInfo').innerHTML =
+          'Хранилище: <b>' + escO(dash.storageEngine) + '</b> • Размер файла: <b>' + dash.dbSizeKb + ' КБ</b><br>' +
+          'Node.js: <b>' + escO(dash.nodeVersion) + '</b> • Аптайм: <b>' + Math.floor(dash.uptimeSec / 60) + ' мин</b> • Память RAM: <b>' + dash.memoryMb + ' МБ</b> • Активных админ-сессий: <b>' + dash.activeAdminSessions + '</b>';
+      }
+
+      function renderStaff() {
+        if (!dash) return;
+        const sel = document.getElementById('owPickUser');
+        const assignedIds = new Set(dash.staff.map((s) => s.userId));
+        sel.innerHTML = '<option value="">Выберите пользователя…</option>' +
+          dash.users.filter((u) => !assignedIds.has(u.id)).map((u) => '<option value="' + escO(u.id) + '">' + escO(u.name) + ' (' + escO(u.email) + ')</option>').join('');
+
+        const box = document.getElementById('owStaffList');
+        if (!dash.staff.length) {
+          box.innerHTML = '<div class="vis-meta">Пока нет назначенных администраторов. Выберите пользователя выше.</div>';
+          return;
+        }
+        box.innerHTML = dash.staff.map((s) =>
+          '<div class="lg-row">' +
+            '<div>' +
+              '<strong>' + escO(s.name) + '</strong> ' +
+              '<span class="lg-pill" style="color:' + escO(s.tagColor) + ';">' + escO(s.tag) + '</span>' +
+              '<div class="vis-meta">' + escO(s.email) + ' • Ур. ' + s.level + ' • Прав: ' + (s.permissions || []).length + (s.suspended ? ' • ПРИОСТАНОВЛЕН' : '') + '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              (s.role !== 'admin' ? '<button class="lg-btn" data-st-act="promote" data-st-id="' + escO(s.userId) + '">↑ Повысить</button>' : '') +
+              (s.role !== 'support' ? '<button class="lg-btn" data-st-act="demote" data-st-id="' + escO(s.userId) + '">↓ Понизить</button>' : '') +
+              '<button class="lg-btn lg-btn-danger" data-st-act="revoke" data-st-id="' + escO(s.userId) + '">✕ Снять права</button>' +
+            '</div>' +
+          '</div>'
+        ).join('');
+      }
+
+      function renderAudit() {
+        if (!dash) return;
+        const q = (document.getElementById('owAuditSearch')?.value || '').trim().toLowerCase();
+        const items = (dash.auditLog || []).filter((a) => !q || [a.actor, a.action, a.target, a.details].some((x) => String(x || '').toLowerCase().includes(q)));
+        document.getElementById('owAuditList').innerHTML = items.length
+          ? items.map((a) => '<div class="lg-row"><div><strong>' + escO(a.actor) + '</strong> <span class="vis-badge">' + escO(a.actorRole) + '</span> — ' + escO(a.action) + (a.target ? ' <b>' + escO(a.target) + '</b>' : '') + '<div class="vis-meta">' + escO(a.details || '') + '</div></div><span class="vis-meta">' + new Date(a.at).toLocaleString('ru-RU') + '</span></div>').join('')
+          : '<div class="vis-meta">История действий пока пуста.</div>';
+      }
+
+      function renderUsers() {
+        if (!dash) return;
+        const q = (document.getElementById('owUserSearch')?.value || '').trim().toLowerCase();
+        const items = (dash.users || []).filter((u) => !q || [u.name, u.email, u.ownerNote].some((x) => String(x || '').toLowerCase().includes(q)));
+        document.getElementById('owUsersList').innerHTML = items.map((u) =>
+          '<div class="lg-row">' +
+            '<div style="min-width:0; flex:1;">' +
+              '<strong>' + escO(u.name) + '</strong>' + (u.isBanned ? ' <span class="lg-pill" style="color:#fb7185;">BAN</span>' : '') +
+              '<div class="vis-meta">' + escO(u.email) + (u.ownerNote ? ' • Заметка: ' + escO(u.ownerNote) : '') + '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              '<button class="lg-btn" data-u-act="note" data-u-id="' + escO(u.id) + '" data-u-note="' + escO(u.ownerNote || '') + '">Заметка</button>' +
+              '<button class="lg-btn" data-u-act="logout" data-u-id="' + escO(u.id) + '">Выкинуть</button>' +
+              '<button class="lg-btn lg-btn-danger" data-u-act="del" data-u-id="' + escO(u.id) + '" data-u-name="' + escO(u.name) + '">Удалить</button>' +
+            '</div>' +
+          '</div>'
+        ).join('');
+      }
+
+      document.getElementById('ownerLaunchBtn').addEventListener('click', async () => {
+        document.getElementById('ownerCmdModal').classList.add('open');
+        await loadRoles();
+        await window.__fbOwnerRefresh();
+      });
+      document.getElementById('ownerCmdClose').addEventListener('click', () => document.getElementById('ownerCmdModal').classList.remove('open'));
+      document.getElementById('ownerRefreshBtn').addEventListener('click', () => window.__fbOwnerRefresh());
+      document.getElementById('owPickRole').addEventListener('change', (e) => renderPermChecks(e.target.value));
+      document.getElementById('owAuditSearch').addEventListener('input', renderAudit);
+      document.getElementById('owUserSearch').addEventListener('input', renderUsers);
+
+      document.querySelectorAll('[data-lg-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-lg-tab]').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.lg-tab').forEach((t) => t.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('lg-tab-' + btn.dataset.lgTab).classList.add('active');
+          document.getElementById('lgTitle').textContent = btn.textContent.trim();
+        });
+      });
+
+      document.getElementById('owAssignBtn').addEventListener('click', async () => {
+        const userId = document.getElementById('owPickUser').value;
+        const role = document.getElementById('owPickRole').value;
+        const tag = document.getElementById('owPickTag').value.trim();
+        const password = document.getElementById('owPickPass').value;
+        const permissions = Array.from(document.querySelectorAll('.ow-perm-cb:checked')).map((c) => c.value);
+        if (!userId) { showToast('Выберите пользователя'); return; }
+        try {
+          await oFetch('/api/owner/admins/assign', { method: 'POST', body: JSON.stringify({ userId, role, tag, permissions, password }) });
+          document.getElementById('owPickPass').value = '';
+          document.getElementById('owPickTag').value = '';
+          showToast('Администратор назначен!');
+          await window.__fbOwnerRefresh();
+        } catch (e) { showToast(e.message); }
+      });
+
+      document.getElementById('owStaffList').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-st-act]');
+        if (!b) return;
+        const id = b.dataset.stId;
+        const act = b.dataset.stAct;
+        try {
+          if (act === 'revoke') {
+            if (!confirm('Снять все права администратора?')) return;
+            await oFetch('/api/owner/admins/' + encodeURIComponent(id), { method: 'DELETE' });
+            showToast('Права сняты');
+          } else {
+            await oFetch('/api/owner/admins/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ action: act }) });
+            showToast(act === 'promote' ? 'Права повышены' : 'Права понижены');
+          }
+          await window.__fbOwnerRefresh();
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('owUsersList').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-u-act]');
+        if (!b) return;
+        const id = b.dataset.uId;
+        try {
+          if (b.dataset.uAct === 'note') {
+            const note = prompt('Приватная заметка Owner о пользователе:', b.dataset.uNote || '');
+            if (note === null) return;
+            await oFetch('/api/owner/users/' + encodeURIComponent(id) + '/note', { method: 'PATCH', body: JSON.stringify({ note }) });
+            showToast('Заметка сохранена');
+          } else if (b.dataset.uAct === 'logout') {
+            await oFetch('/api/owner/users/' + encodeURIComponent(id) + '/force-logout', { method: 'POST' });
+            showToast('Сессия пользователя сброшена');
+          } else if (b.dataset.uAct === 'del') {
+            if (!confirm('Удалить аккаунт «' + b.dataset.uName + '» навсегда?')) return;
+            await oFetch('/api/owner/users/' + encodeURIComponent(id), { method: 'DELETE' });
+            showToast('Аккаунт удалён');
+          }
+          await window.__fbOwnerRefresh();
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('owBroadcastBtn').addEventListener('click', async () => {
+        const text = document.getElementById('owBroadcastText').value.trim();
+        const level = document.getElementById('owBroadcastLevel').value;
+        try {
+          const r = await oFetch('/api/owner/broadcast', { method: 'POST', body: JSON.stringify({ text, level }) });
+          document.getElementById('owBroadcastText').value = '';
+          showToast('Рассылка отправлена (' + r.sentToTabs + ' вкл.)');
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('owSaveSecBtn').addEventListener('click', async () => {
+        try {
+          await oFetch('/api/owner/security/settings', {
+            method: 'PATCH',
+            body: JSON.stringify({
+              registrationEnabled: document.getElementById('owRegToggle').checked,
+              readOnlyMode: document.getElementById('owReadOnlyToggle').checked
+            })
+          });
+          showToast('Политики безопасности сохранены');
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('owExportDbBtn').addEventListener('click', async () => {
+        try {
+          const res = await fetch('/api/owner/db/export', { headers: { 'x-admin-token': adminToken } });
+          if (!res.ok) throw new Error('Ошибка экспорта');
+          const blob = await res.blob();
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'frost-boost-backup-' + Date.now() + '.json';
+          a.click();
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('owCleanupDbBtn').addEventListener('click', async () => {
+        try {
+          const r = await oFetch('/api/owner/db/cleanup', { method: 'POST' });
+          showToast('Очищено: банов ' + r.removedBans + ', логов ' + r.removedAudit + ', визитов ' + r.removedVis);
+          await window.__fbOwnerRefresh();
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('owPanicBtn').addEventListener('click', async () => {
+        if (!confirm('Сбросить ВСЕ активные сессии остальных администраторов прямо сейчас?')) return;
+        try {
+          const r = await oFetch('/api/owner/security/revoke-all-sessions', { method: 'POST' });
+          showToast('Сброшено сессий: ' + r.revoked);
+          await window.__fbOwnerRefresh();
+        } catch (err) { showToast(err.message); }
+      });
+
+      document.getElementById('owClearOrdersBtn').addEventListener('click', async () => {
+        if (!confirm('Очистить все заявки?')) return;
+        try {
+          const r = await oFetch('/api/owner/orders/clear', { method: 'POST' });
+          showToast('Удалено заявок: ' + r.cleared);
+          await window.__fbOwnerRefresh();
+        } catch (err) { showToast(err.message); }
+      });
+    })();
   </script>
+
+  <button type="button" class="owner-launch-btn" id="ownerLaunchBtn">♛ Owner Command</button>
+
+  <div class="lg-backdrop" id="ownerCmdModal" role="dialog" aria-modal="true" aria-label="Owner Command Panel">
+    <div class="lg-shell">
+      <aside class="lg-side">
+        <div class="lg-brand">
+          <strong>♛ OWNER PANEL</strong>
+          <button type="button" class="lg-btn" id="ownerCmdClose" style="padding:4px 9px;">✕</button>
+        </div>
+        <button type="button" class="lg-nav active" data-lg-tab="overview">📊 Обзор системы</button>
+        <button type="button" class="lg-nav" data-lg-tab="staff">🛡 Администраторы</button>
+        <button type="button" class="lg-nav" data-lg-tab="audit">📜 История действий</button>
+        <button type="button" class="lg-nav" data-lg-tab="users">👥 Пользователи</button>
+        <button type="button" class="lg-nav" data-lg-tab="broadcast">📢 Команды & Рассылка</button>
+        <button type="button" class="lg-nav" data-lg-tab="security">🔐 База & Безопасность</button>
+      </aside>
+
+      <div class="lg-main">
+        <div class="lg-head">
+          <h3 id="lgTitle">Обзор системы</h3>
+          <button type="button" class="lg-btn lg-btn-gold" id="ownerRefreshBtn">↻ Обновить</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="lg-tab active" id="lg-tab-overview">
+          <div class="lg-kpis" id="lgKpis"></div>
+          <div class="lg-card" style="margin-top:12px;">
+            <strong style="font-size:13.5px;">Состояние сервера и базы</strong>
+            <div class="vis-meta" id="lgSysInfo" style="margin-top:8px; font-size:12.5px; line-height:1.7;">Загрузка…</div>
+          </div>
+        </div>
+
+        <!-- Tab: Staff RBAC -->
+        <div class="lg-tab" id="lg-tab-staff">
+          <div class="lg-card">
+            <strong style="font-size:14px; display:block; margin-bottom:10px;">Назначить администратора</strong>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <select class="order-input" id="owPickUser"><option value="">Выберите пользователя…</option></select>
+              <select class="order-input" id="owPickRole">
+                <option value="admin">ADMIN (уровень 70)</option>
+                <option value="moderator">MOD (уровень 50)</option>
+                <option value="support">SUPPORT (уровень 30)</option>
+              </select>
+              <input class="order-input" id="owPickTag" placeholder="Тег (напр. ADMIN)" maxlength="16" />
+              <input class="order-input" id="owPickPass" type="password" placeholder="Личный пароль админа (от 6 симв.)" autocomplete="new-password" />
+            </div>
+            <div class="lg-perms" id="owPermsBox"></div>
+            <button type="button" class="lg-btn lg-btn-gold" id="owAssignBtn" style="margin-top:10px;">Назначить права</button>
+          </div>
+          <div class="lg-card" style="margin-top:12px;">
+            <strong style="font-size:14px;">Действующие администраторы</strong>
+            <div id="owStaffList" style="margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Audit -->
+        <div class="lg-tab" id="lg-tab-audit">
+          <div class="lg-card">
+            <input class="order-input" id="owAuditSearch" placeholder="Фильтр по админу, действию или цели…" style="margin-bottom:8px;" />
+            <div id="owAuditList" style="max-height:480px; overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Users (Owner exclusive) -->
+        <div class="lg-tab" id="lg-tab-users">
+          <div class="lg-card">
+            <input class="order-input" id="owUserSearch" placeholder="Поиск по имени или почте…" style="margin-bottom:8px;" />
+            <div id="owUsersList" style="max-height:480px; overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Broadcast & Quick Commands -->
+        <div class="lg-tab" id="lg-tab-broadcast">
+          <div class="lg-card">
+            <strong style="font-size:14px; display:block; margin-bottom:8px;">Живая рассылка всем посетителям онлайн (SSE)</strong>
+            <textarea class="adm-textarea" id="owBroadcastText" placeholder="Например: Скидка 10% до полуночи по коду FROST10!"></textarea>
+            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+              <select class="order-input" id="owBroadcastLevel" style="max-width:170px;">
+                <option value="info">Инфо</option>
+                <option value="success">Успех / Акция</option>
+                <option value="warning">Важно</option>
+              </select>
+              <button type="button" class="lg-btn lg-btn-gold" id="owBroadcastBtn">Отправить всем</button>
+            </div>
+          </div>
+          <div class="lg-card" style="margin-top:12px;">
+            <strong style="font-size:14px; display:block; margin-bottom:8px;">Быстрые команды</strong>
+            <button type="button" class="lg-btn lg-btn-danger" id="owClearOrdersBtn">Очистить все заявки (orders)</button>
+          </div>
+        </div>
+
+        <!-- Tab: DB & Security -->
+        <div class="lg-tab" id="lg-tab-security">
+          <div class="lg-card">
+            <strong style="font-size:14px; display:block; margin-bottom:8px;">Безопасность сайта</strong>
+            <div class="lg-row">
+              <span>Разрешить новые регистрации</span>
+              <input type="checkbox" id="owRegToggle" checked />
+            </div>
+            <div class="lg-row">
+              <span>Режим Read-Only (только чтение)</span>
+              <input type="checkbox" id="owReadOnlyToggle" />
+            </div>
+            <button type="button" class="lg-btn lg-btn-gold" id="owSaveSecBtn" style="margin-top:10px;">Сохранить политики</button>
+          </div>
+          <div class="lg-card" style="margin-top:12px;">
+            <strong style="font-size:14px; display:block; margin-bottom:8px;">Управление базой данных (data.json)</strong>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="lg-btn" id="owExportDbBtn">⬇ Скачать бэкап JSON</button>
+              <button type="button" class="lg-btn" id="owCleanupDbBtn">🧹 Очистить старые баны и логи</button>
+              <button type="button" class="lg-btn lg-btn-danger" id="owPanicBtn">⚠ Panic: сбросить все сессии админов</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
