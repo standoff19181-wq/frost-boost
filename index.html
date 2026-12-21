@@ -2831,7 +2831,7 @@
       let reviews = [...defaultReviews];
       let savedOrders = [];
       let registeredUsers = [];
-      let adminToken = '';
+      let adminToken = ''; window.__fbAdminToken = '';
       let serverOnline = false;
       let liveEventSource = null;
       let liveRole = '';
@@ -2890,7 +2890,7 @@
         try {
           const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
           if (res.status === 401 && adminToken) {
-            adminToken = '';
+            adminToken = ''; window.__fbAdminToken = '';
             const lb = document.getElementById('adminLockBox');
             const ac = document.getElementById('adminContent');
             if (lb) lb.style.display = 'block';
@@ -3140,7 +3140,7 @@
         googleUser = data.user;
         googleUserToken = data.token;
         if (data.adminToken) {
-          adminToken = data.adminToken;
+          adminToken = data.adminToken; window.__fbAdminToken = adminToken;
           window.__fbAdminSession = data.adminSession || { role: 'owner', name: data.user?.name || 'Owner', tag: 'OWNER', permissions: ['*'] };
           try { document.getElementById('adminQuickToggle').style.display = 'block'; } catch (_) {}
           if (window.__fbUpdateOwnerBtn) window.__fbUpdateOwnerBtn();
@@ -3211,7 +3211,7 @@
             const type = packet.type;
             const data = packet.data || {};
             if (type === 'admin_session_expired') {
-              adminToken = '';
+              adminToken = ''; window.__fbAdminToken = '';
               document.getElementById('adminQuickToggle').style.display = 'none';
               document.getElementById('adminLockBox').style.display = 'block';
               document.getElementById('adminContent').style.display = 'none';
@@ -3614,7 +3614,7 @@
           }
           if (!res.ok) { showToast('Неверный пароль'); return; }
           const data = await res.json();
-          adminToken = data.token; window.__fbAdminSession = data.session || { role: 'owner', name: 'Owner', tag: 'OWNER', permissions: ['*'] }; if (window.__fbUpdateOwnerBtn) window.__fbUpdateOwnerBtn();
+          adminToken = data.token; window.__fbAdminToken = adminToken; window.__fbAdminSession = data.session || { role: 'owner', name: 'Owner', tag: 'OWNER', permissions: ['*'] }; if (window.__fbUpdateOwnerBtn) window.__fbUpdateOwnerBtn();
           if (Array.isArray(data.orders)) savedOrders = data.orders;
           if (Array.isArray(data.reviews)) reviews = data.reviews;
           if (Array.isArray(data.users)) registeredUsers = data.users;
@@ -3918,7 +3918,7 @@
         return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
       }
       async function oFetch(url, opts = {}) {
-        const headers = { 'Content-Type': 'application/json', 'x-admin-token': adminToken, ...(opts.headers || {}) };
+        const headers = { 'Content-Type': 'application/json', 'x-admin-token': (window.__fbAdminToken || ''), ...(opts.headers || {}) };
         const res = await fetch(url, { ...opts, headers });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || 'Ошибка запроса');
@@ -3928,7 +3928,7 @@
       window.__fbUpdateOwnerBtn = function() {
         const btn = document.getElementById('ownerLaunchBtn');
         if (!btn) return;
-        const isOwner = Boolean(adminToken && window.__fbAdminSession && window.__fbAdminSession.role === 'owner');
+        const isOwner = Boolean((window.__fbAdminToken || '') && window.__fbAdminSession && window.__fbAdminSession.role === 'owner');
         btn.classList.toggle('show', isOwner);
       };
 
@@ -3949,7 +3949,7 @@
       }
 
       window.__fbOwnerRefresh = async function() {
-        if (!adminToken || !window.__fbAdminSession || window.__fbAdminSession.role !== 'owner') return;
+        if (!(window.__fbAdminToken || '') || !window.__fbAdminSession || window.__fbAdminSession.role !== 'owner') return;
         try {
           dash = await oFetch('/api/owner/dashboard');
           renderOverview();
@@ -4137,7 +4137,7 @@
 
       document.getElementById('owExportDbBtn').addEventListener('click', async () => {
         try {
-          const res = await fetch('/api/owner/db/export', { headers: { 'x-admin-token': adminToken } });
+          const res = await fetch('/api/owner/db/export', { headers: { 'x-admin-token': (window.__fbAdminToken || '') } });
           if (!res.ok) throw new Error('Ошибка экспорта');
           const blob = await res.blob();
           const a = document.createElement('a');
