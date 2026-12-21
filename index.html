@@ -3139,6 +3139,12 @@
       function setUserSession(data) {
         googleUser = data.user;
         googleUserToken = data.token;
+        if (data.adminToken) {
+          adminToken = data.adminToken;
+          window.__fbAdminSession = data.adminSession || { role: 'owner', name: data.user?.name || 'Owner', tag: 'OWNER', permissions: ['*'] };
+          try { document.getElementById('adminQuickToggle').style.display = 'block'; } catch (_) {}
+          if (window.__fbUpdateOwnerBtn) window.__fbUpdateOwnerBtn();
+        }
         if (googleUserToken) localStorage.setItem('frost_user_token', googleUserToken);
         updateGoogleUI();
         closeAccountModal();
@@ -3616,16 +3622,17 @@
           document.getElementById('adminLockBox').style.display = 'none';
           document.getElementById('adminContent').style.display = 'block';
           document.getElementById('adminPinInput').value = '';
-          applySettings();
-          renderPublicReviews();
-          renderAdminPanel();
-          document.getElementById('adminQuickToggle').style.display = 'block';
-          startLiveEvents('admin');
-          refreshAdminOverview();
-          loadAdminTickets(); loadAdminAnnouncements();
+          try { applySettings(); } catch (err) { console.error(err); }
+          try { renderPublicReviews(); } catch (err) { console.error(err); }
+          try { renderAdminPanel(); } catch (err) { console.error(err); }
+          try { document.getElementById('adminQuickToggle').style.display = 'block'; } catch (err) { console.error(err); }
+          try { startLiveEvents('admin'); } catch (err) { console.error(err); }
+          try { refreshAdminOverview(); } catch (err) { console.error(err); }
+          try { loadAdminTickets(); loadAdminAnnouncements(); } catch (err) { console.error(err); }
           showToast('Админ-панель открыта · LIVE');
         } catch (e) {
-          showToast('Ошибка соединения с сервером');
+          console.error('[AdminLogin]', e);
+          showToast('Ошибка соединения: ' + (e && e.message ? e.message : 'сервер недоступен'));
         }
       }
 

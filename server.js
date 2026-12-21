@@ -10,6 +10,7 @@ app.set('trust proxy', 1);
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const OWNER_EMAIL = String(process.env.OWNER_EMAIL || 'pisynbobrika1488@gmail.com').trim().toLowerCase();
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
@@ -152,6 +153,24 @@ function recordActivity(type, text, details = {}) {
   writeData(data);
 }
 
+function issueOwnerToken(ownerName, email, userId = null) {
+  cleanupExpiredAdminTokens();
+  const token = crypto.randomBytes(32).toString('hex');
+  const sessionObj = {
+    createdAt: Date.now(),
+    role: 'owner',
+    name: ownerName || 'Owner',
+    email: email || OWNER_EMAIL,
+    userId,
+    staffId: 'owner',
+    tag: 'OWNER',
+    tagColor: '#f59e0b',
+    permissions: ['*']
+  };
+  adminTokens.set(token, sessionObj);
+  return { token, sessionObj };
+}
+
 function getAdminSession(token) {
   cleanupExpiredAdminTokens();
   if (!token || !adminTokens.has(token)) return null;
@@ -213,6 +232,7 @@ function requirePerm(perm) {
 }
 
 function writeAudit(session, action, target = '', details = '') {
+  try {
   const data = readData();
   const entry = {
     id: crypto.randomUUID(),
@@ -228,6 +248,7 @@ function writeAudit(session, action, target = '', details = '') {
   writeData(data);
   publishLive('audit_added', { entry }, 'admin');
   return entry;
+  } catch (_) { return null; }
 }
 
 function publicStaff(s) {
@@ -424,7 +445,9 @@ function publicUser(user) {
     banReason: user.banReason || '',
     bannedBy: user.bannedBy || '',
     banUntil: user.banUntil || null,
-    deviceBanned: Boolean(user.deviceBanned)
+    deviceBanned: Boolean(user.deviceBanned),
+    isOwner: String(user.email || '').trim().toLowerCase() === OWNER_EMAIL,
+    role: String(user.email || '').trim().toLowerCase() === OWNER_EMAIL ? 'owner' : (user.role || 'user')
   };
 }
 
@@ -574,7 +597,13 @@ app.post('/api/auth/register', async (req, res) => {
   writeData(data);
   recordActivity('user', `Новая регистрация: ${user.name}`);
   publishLive('user_registered', { user: publicUser(user) }, 'admin');
-  res.status(201).json({ token: issueUserToken(user), user: publicUser(user) });
+  const extra = {};
+  if (email === OWNER_EMAIL && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
+    const o = issueOwnerToken(user.name, user.email, user.id);
+    extra.adminToken = o.token;
+    extra.adminSession = { role: 'owner', name: user.name, tag: 'OWNER', tagColor: '#f59e0b', permissions: ['*'] };
+  }
+  res.status(201).json({ token: issueUserToken(user), user: publicUser(user), ...extra });
 });
 
 // Email + password login.
@@ -591,7 +620,13 @@ app.post('/api/auth/login', async (req, res) => {
   }
   if (user.isBanned && !banExpired(user)) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null });
   recordUserDevice(user, deviceId); writeData(data);
-  res.json({ token: issueUserToken(user), user: publicUser(user) });
+  const extra = {};
+  if (email === OWNER_EMAIL) {
+    const o = issueOwnerToken(user.name, user.email, user.id);
+    extra.adminToken = o.token;
+    extra.adminSession = { role: 'owner', name: user.name, tag: 'OWNER', tagColor: '#f59e0b', permissions: ['*'] };
+  }
+  res.json({ token: issueUserToken(user), user: publicUser(user), ...extra });
 });
 
 app.get('/api/auth/me', requireUser, (req, res) => res.json({ user: publicUser(req.account) }));
@@ -632,7 +667,13 @@ app.post('/api/auth/google', async (req, res) => {
     writeData(data);
     if (isNewUser) { recordActivity('user', `Новая регистрация через Google: ${user.name}`); publishLive('user_registered', { user: publicUser(user) }, 'admin'); }
     if (user.isBanned && !banExpired(user)) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null });
-    res.json({ token: issueUserToken(user), user: publicUser(user) });
+    const extraG = {};
+    if (email === OWNER_EMAIL) {
+      const o = issueOwnerToken(user.name, user.email, user.id);
+      extraG.adminToken = o.token;
+      extraG.adminSession = { role: 'owner', name: user.name, tag: 'OWNER', tagColor: '#f59e0b', permissions: ['*'] };
+    }
+    res.json({ token: issueUserToken(user), user: publicUser(user), ...extraG });
   } catch (error) {
     console.error('[AUTH] Google verification failed:', error.message);
     res.status(500).json({ error: 'Failed to verify Google token' });
@@ -677,7 +718,7 @@ app.post('/api/login', async (req, res) => {
   const data = readData();
   let sessionObj = null;
 
-  if (!identifier && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
+  if ((!identifier || identifier === OWNER_EMAIL || identifier === String(data.settings.ownerHandle || 'uninp').toLowerCase()) && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
     sessionObj = {
       createdAt: now,
       role: 'owner',
