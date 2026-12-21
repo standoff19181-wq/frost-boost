@@ -1170,6 +1170,14 @@
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <!-- Private admin panel is accessed only via secret URL hash: #owner -->
+  <div class="account-corner" id="googleAuthSlot" style="display:none; gap:8px; align-items:center;">
+    <div id="googleBtnContainer"></div>
+    <div id="googleUserPill" style="display:none; align-items:center; gap:8px;" class="acc-pill">
+      <img id="googleUserAvatar" alt="" style="width:20px; height:20px; border-radius:50%; object-fit:cover; display:none;" />
+      <span id="googleUserName" style="font-size:12px; font-weight:600;"></span>
+      <button type="button" id="googleLogoutBtn" style="background:none; border:none; color:var(--text-secondary); cursor:pointer; font-size:12px; padding:0 0 0 4px;">Выйти</button>
+    </div>
+  </div>
   <main class="stage home-mode" id="mainStage">
     <!-- HOME VIEW -->
     <section id="view-home" class="view active visible" aria-label="Главная">
@@ -1267,7 +1275,7 @@
 
         <p class="home-caption">Оплата звёздами в Telegram • Цена обговаривается индивидуально</p>
         <div style="margin-top:12px;">
-          <a class="quick-chip" href="https://t.me/Uninp84" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+          <a class="quick-chip" href="https://t.me/Uninp" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
             Написать владельцу
           </a>
@@ -1564,7 +1572,7 @@
               <div class="stars-sub">Цена обговаривается индивидуально — напишите владельцу для расчёта.</div>
             </div>
           </div>
-          <a class="pill-btn pill-primary" href="https://t.me/Uninp84" target="_blank" rel="noopener noreferrer" style="flex:0 0 auto; padding:9px 16px;">Написать владельцу</a>
+          <a class="pill-btn pill-primary" href="https://t.me/Uninp" target="_blank" rel="noopener noreferrer" style="flex:0 0 auto; padding:9px 16px;">Написать владельцу</a>
         </div>
 
         <div class="section">
@@ -1634,7 +1642,7 @@
           <div class="order-preview" id="orderPreview"></div>
           <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="pill-btn pill-primary" id="copyOrderBtn" style="flex:0 0 auto; padding:10px 20px;">Скопировать и сохранить</button>
-            <a class="pill-btn pill-secondary" id="sendUninp" href="https://t.me/Uninp84" target="_blank" rel="noopener noreferrer">Отправить @Uninp84</a>
+            <a class="pill-btn pill-secondary" id="sendUninp" href="https://t.me/Uninp" target="_blank" rel="noopener noreferrer">Отправить @Uninp</a>
             <a class="pill-btn pill-secondary" id="sendLunatik" href="https://t.me/lunnattikk" target="_blank" rel="noopener noreferrer">Отправить @lunnattikk</a>
           </div>
         </div>
@@ -1644,12 +1652,12 @@
           <div class="grid-2">
             <div class="glass-tile contact-tile">
               <div>
-                <div class="contact-handle">@Uninp84</div>
+                <div class="contact-handle">@Uninp</div>
                 <div class="contact-sub">Заказ буста и все вопросы</div>
               </div>
               <div class="contact-btns">
-                <a class="pill-btn pill-primary" href="https://t.me/Uninp84" target="_blank" rel="noopener noreferrer">Написать</a>
-                <button type="button" class="pill-btn pill-secondary" data-copy="@Uninp84">Копировать</button>
+                <a class="pill-btn pill-primary" href="https://t.me/Uninp" target="_blank" rel="noopener noreferrer">Написать</a>
+                <button type="button" class="pill-btn pill-secondary" data-copy="@Uninp">Копировать</button>
               </div>
             </div>
 
@@ -1707,7 +1715,7 @@
               <span>Я не умею перевязывать аккаунт на Facebook. Поможете?</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div class="faq-a">Да. Напишите в Telegram @Uninp84 или @lunnattikk — мы бесплатно созвонимся в Discord и пошагово поможем выполнить перевязку.</div>
+            <div class="faq-a">Да. Напишите в Telegram @Uninp или @lunnattikk — мы бесплатно созвонимся в Discord и пошагово поможем выполнить перевязку.</div>
           </div>
           <div class="faq-item">
             <button type="button" class="faq-q">
@@ -1726,7 +1734,7 @@
         </div>
 
         <div class="sheet-footer">
-          <span class="footer-caption">Остались вопросы? Напишите @Uninp84 или @lunnattikk.</span>
+          <span class="footer-caption">Остались вопросы? Напишите @Uninp или @lunnattikk.</span>
           <button type="button" class="pill-btn pill-primary" data-nav="order" style="flex:0 0 auto; padding: 11px 22px;">Перейти к заказу</button>
         </div>
       </div>
@@ -1800,14 +1808,47 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
             Назад
           </button>
-          <span class="sheet-step">Демо-раздел</span>
+          <span class="sheet-step">Реальные отзывы</span>
         </div>
 
         <h2 class="sheet-title">Отзывы</h2>
-        <p class="sheet-desc">Макет блока отзывов для предпросмотра верстки и стиля карточек.</p>
+        <p class="sheet-desc">Здесь публикуются настоящие отзывы клиентов после проверки владельцем.</p>
 
-        <div class="demo-banner" role="note">
-          <span>Демонстрационные тексты для примера дизайна (не являются реальными отзывами клиентов). Перед публикацией замените их на настоящие отзывы из канала.</span>
+        <div class="glass-tile" id="reviewSubmitBox" style="padding:18px; margin-bottom:18px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+            <strong style="font-size:15px; color:#fff;">Оставить отзыв</strong>
+            <span id="reviewUserBadge" style="font-size:12px; color:var(--text-secondary);"></span>
+          </div>
+          <div class="admin-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom:10px;">
+            <div>
+              <label class="admin-label" for="pubRevName">Имя или ник</label>
+              <input type="text" class="order-input" id="pubRevName" maxlength="40" placeholder="Например, Артем" />
+            </div>
+            <div>
+              <label class="admin-label" for="pubRevStars">Оценка</label>
+              <select class="order-select" id="pubRevStars">
+                <option value="5">★★★★★ (5)</option>
+                <option value="4">★★★★☆ (4)</option>
+                <option value="3">★★★☆☆ (3)</option>
+                <option value="2">★★☆☆☆ (2)</option>
+                <option value="1">★☆☆☆☆ (1)</option>
+              </select>
+            </div>
+            <div>
+              <label class="admin-label" for="pubRevFormat">Формат буста</label>
+              <select class="order-select" id="pubRevFormat">
+                <option value="Вариант 1">Вариант 1</option>
+                <option value="Вариант 2">Вариант 2</option>
+                <option value="В пати">В пати</option>
+                <option value="Помощь в Discord">Помощь в Discord</option>
+              </select>
+            </div>
+          </div>
+          <textarea class="order-input" id="pubRevText" rows="3" maxlength="500" placeholder="Напишите честный отзыв: как прошёл буст, сроки, общение..." style="resize:vertical; min-height:76px; margin-bottom:10px;"></textarea>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:12px; color:var(--text-secondary);">Отзыв появится на сайте после одобрения в админке.</span>
+            <button type="button" class="pill-btn pill-primary" id="pubRevSubmitBtn" style="flex:0 0 auto; padding:10px 22px;">Отправить отзыв</button>
+          </div>
         </div>
 
         <div class="reviews-grid" id="publicReviewsGrid"></div>
@@ -2075,7 +2116,7 @@
 
       // --- Timeline Steps ---
       const stepTexts = [
-        '<strong>Шаг 1 — Заявка в Telegram:</strong> отправляете готовую заявку @Uninp84 или @lunnattikk, согласовываем цель, формат и время старта.',
+        '<strong>Шаг 1 — Заявка в Telegram:</strong> отправляете готовую заявку @Uninp или @lunnattikk, согласовываем цель, формат и время старта.',
         '<strong>Шаг 2 — Привязка Facebook:</strong> проверяем, что аккаунт привязан к Facebook. Если нужно — бесплатно помогаем с перевязкой в Discord.',
         '<strong>Шаг 3 — Защита инвентаря:</strong> перед началом вы переносите дорогие скины и голду на дополнительный аккаунт (твинк).',
         '<strong>Шаг 4 — Процесс буста:</strong> играем вдвоём на аккаунте (2–8 ч) или в пати с вами (5–20 ч). По желанию шлём отчёты и стримим в Discord.',
@@ -2112,7 +2153,7 @@
 
         previewEl.textContent = text;
         const encoded = encodeURIComponent(text);
-        sendUninp.href = `https://t.me/Uninp84?text=${encoded}`;
+        sendUninp.href = `https://t.me/Uninp?text=${encoded}`;
         sendLunatik.href = `https://t.me/lunnattikk?text=${encoded}`;
 
         if (summary) {
@@ -2506,16 +2547,9 @@
 
 
       // --- Server-Ready Admin Panel & Review Moderation (NO fake Google login) ---
-      const defaultReviews = [
-        { id: 1, stars: 5, text: 'взял 1 вариант закинул скины на твинк и через часов 5 уже элит был все четко без обмана', meta: 'Вариант 1 • Демо', status: 'approved', reply: '' },
-        { id: 2, stars: 4, text: 'ожидал если честно чуть быстрее но доапали нормально потом все равно доволен', meta: 'Вариант 2 • Демо', status: 'approved', reply: 'Спасибо за отзыв! В соло обычно занимает чуть больше времени.' },
-        { id: 3, stars: 5, text: 'пацаны помогли в дс перевезать на фейсбук а то я сам не шарил респект', meta: 'Помощь в Discord • Демоо', status: 'approved', reply: '' },
-        { id: 4, stars: 4, text: 'норм сыгрались с lunatik только вечером долго ждал старт а так все гуд ранг апнули', meta: 'В пати • Демо', status: 'approved', reply: '' },
-        { id: 5, stars: 5, text: 'думал развод сначало но скинул все на твинк и не пожалел легенду забрали', meta: 'Вариант 1 • Демо', status: 'approved', reply: '' },
-        { id: 6, stars: 3, text: 'ожидал больше по скорости в соло реально долго идет лучше брать 1 вариант вдвоем', meta: 'Вариант 2 • Демо', status: 'flagged', reply: '' },
-      ];
+      const defaultReviews = [];
 
-      let siteSettings = { brandTitle: 'FROST BOOST', ownerHandle: 'Uninp84', channelHandle: 'relallskyy1488' };
+      let siteSettings = { brandTitle: 'FROST BOOST', ownerHandle: 'Uninp', channelHandle: 'relallskyy1488' };
       let reviews = [...defaultReviews];
       let savedOrders = [];
       let adminToken = '';
@@ -2524,7 +2558,7 @@
 
       try {
         const sr = JSON.parse(localStorage.getItem('frost_reviews') || 'null');
-        if (Array.isArray(sr) && sr.length) reviews = sr;
+        if (Array.isArray(sr)) reviews = sr.filter((r) => !String(r.meta || '').includes('Демо'));
         const so = JSON.parse(localStorage.getItem('frost_orders') || 'null');
         if (Array.isArray(so)) savedOrders = so;
         const ss = JSON.parse(localStorage.getItem('frost_settings') || 'null');
@@ -2553,6 +2587,7 @@
             if (txt) txt.textContent = 'Сервер подключён';
             applySettings();
             renderPublicReviews();
+            if (data.googleClientId) initRealGoogleAuth(data.googleClientId);
             return;
           }
         } catch (e) {}
@@ -2608,14 +2643,14 @@
         if (!grid) return;
         const shown = reviews.filter((r) => r.status === 'approved');
         if (!shown.length) {
-          grid.innerHTML = '<div class="review-card"><p class="review-text">Пока нет одобренных отзывов.</p></div>';
+          grid.innerHTML = '<div class="review-card"><p class="review-text" style="color:var(--text-secondary);">Пока нет опубликованных отзывов — станьте первым!</p></div>';
           return;
         }
         grid.innerHTML = shown.map((r) => `
           <article class="review-card">
             <div class="review-top">
               <span class="review-stars">${starStr(r.stars)}</span>
-              <span class="review-demo-tag">Демо</span>
+              ${r.verifiedGoogle ? '<span class="review-demo-tag" style="color:var(--ios-mint); border-color:rgba(52,211,153,.35); background:rgba(52,211,153,.12);">Google</span>' : ''}
             </div>
             <p class="review-text">${escHtml(r.text)}</p>
             ${r.reply ? `<div class="review-reply"><strong>Ответ администратора</strong>${escHtml(r.reply)}</div>` : ''}
@@ -2713,6 +2748,131 @@
           renderAdminPanel();
         });
       });
+
+      let googleUser = null;
+      let googleUserToken = '';
+
+      function updateGoogleUI() {
+        const btnWrap = document.getElementById('googleBtnContainer');
+        const pill = document.getElementById('googleUserPill');
+        const nameEl = document.getElementById('googleUserName');
+        const avatarEl = document.getElementById('googleUserAvatar');
+        const revBadge = document.getElementById('reviewUserBadge');
+        const revName = document.getElementById('pubRevName');
+        if (googleUser) {
+          if (btnWrap) btnWrap.style.display = 'none';
+          if (pill) pill.style.display = 'flex';
+          if (nameEl) nameEl.textContent = googleUser.name || googleUser.email;
+          if (avatarEl && googleUser.picture) {
+            avatarEl.src = googleUser.picture;
+            avatarEl.style.display = 'block';
+          }
+          if (revBadge) revBadge.textContent = 'Google: ' + (googleUser.name || googleUser.email);
+          if (revName && !revName.value.trim()) revName.value = googleUser.name || '';
+        } else {
+          if (btnWrap) btnWrap.style.display = 'block';
+          if (pill) pill.style.display = 'none';
+          if (avatarEl) avatarEl.style.display = 'none';
+          if (revBadge) revBadge.textContent = '';
+        }
+      }
+
+      function initRealGoogleAuth(clientId) {
+        const slot = document.getElementById('googleAuthSlot');
+        const container = document.getElementById('googleBtnContainer');
+        if (!slot || !container || !clientId) return;
+        slot.style.display = 'flex';
+        if (document.getElementById('gsi-client-script')) return;
+        const sc = document.createElement('script');
+        sc.id = 'gsi-client-script';
+        sc.src = 'https://accounts.google.com/gsi/client';
+        sc.async = true;
+        sc.defer = true;
+        sc.onload = () => {
+          if (!window.google || !window.google.accounts || !window.google.accounts.id) return;
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: async (response) => {
+              try {
+                const res = await fetch('/api/auth/google', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ credential: response.credential }),
+                });
+                if (!res.ok) { showToast('Не удалось войти через Google'); return; }
+                const data = await res.json();
+                googleUser = data.user;
+                googleUserToken = data.token;
+                updateGoogleUI();
+                showToast('Вы вошли: ' + (googleUser.name || googleUser.email));
+              } catch (e) {
+                showToast('Ошибка соединения при входе');
+              }
+            },
+          });
+          window.google.accounts.id.renderButton(container, {
+            theme: 'filled_black',
+            size: 'medium',
+            shape: 'pill',
+            text: 'signin_with',
+            locale: 'ru',
+          });
+          updateGoogleUI();
+        };
+        document.head.appendChild(sc);
+      }
+
+      const gLogout = document.getElementById('googleLogoutBtn');
+      if (gLogout) {
+        gLogout.addEventListener('click', () => {
+          googleUser = null;
+          googleUserToken = '';
+          updateGoogleUI();
+          showToast('Вы вышли из Google-аккаунта');
+        });
+      }
+
+      const pubRevBtn = document.getElementById('pubRevSubmitBtn');
+      if (pubRevBtn) {
+        pubRevBtn.addEventListener('click', async () => {
+          const author = document.getElementById('pubRevName').value.trim();
+          const stars = parseInt(document.getElementById('pubRevStars').value, 10) || 5;
+          const format = document.getElementById('pubRevFormat').value;
+          const text = document.getElementById('pubRevText').value.trim();
+          if (!text || text.length < 5) {
+            showToast('Напишите хотя бы пару слов в отзыве');
+            return;
+          }
+          const payload = { author, stars, format, text };
+          if (serverOnline) {
+            try {
+              const headers = { 'Content-Type': 'application/json' };
+              if (googleUserToken) headers['x-user-token'] = googleUserToken;
+              const res = await fetch('/api/reviews/submit', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(payload),
+              });
+              if (res.status === 429) {
+                showToast('Слишком много отзывов подряд. Попробуйте позже');
+                return;
+              }
+              if (!res.ok) {
+                showToast('Не удалось отправить отзыв');
+                return;
+              }
+              document.getElementById('pubRevText').value = '';
+              if (!googleUser) document.getElementById('pubRevName').value = '';
+              showToast('Спасибо! Отзыв отправлен на проверку владельцу');
+              return;
+            } catch (e) {
+              showToast('Ошибка сети при отправке отзыва');
+              return;
+            }
+          }
+          showToast('Отправка отзывов работает на запущенном сервере');
+        });
+      }
 
       document.getElementById('addRevBtn').addEventListener('click', async () => {
         const text = document.getElementById('newRevText').value.trim();
@@ -2814,7 +2974,7 @@
 
       document.getElementById('admSaveBtn').addEventListener('click', async () => {
         siteSettings.brandTitle = document.getElementById('admBrandTitle').value.trim() || 'FROST BOOST';
-        siteSettings.ownerHandle = document.getElementById('admOwnerHandle').value.trim().replace(/^@/, '') || 'Uninp84';
+        siteSettings.ownerHandle = document.getElementById('admOwnerHandle').value.trim().replace(/^@/, '') || 'Uninp';
         siteSettings.channelHandle = document.getElementById('admChannelHandle').value.trim().replace(/^@/, '') || 'relallskyy1488';
         await apiSync('/api/settings', 'PUT', siteSettings);
         persistLocal(); applySettings();
@@ -2822,7 +2982,7 @@
       });
 
       document.getElementById('admResetBtn').addEventListener('click', async () => {
-        siteSettings = { brandTitle: 'FROST BOOST', ownerHandle: 'Uninp84', channelHandle: 'relallskyy1488' };
+        siteSettings = { brandTitle: 'FROST BOOST', ownerHandle: 'Uninp', channelHandle: 'relallskyy1488' };
         await apiSync('/api/settings', 'PUT', siteSettings);
         persistLocal(); applySettings();
         showToast('Настройки сброшены');
