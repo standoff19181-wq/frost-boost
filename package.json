@@ -1,7 +1,7 @@
 {
   "name": "frost-boost",
-  "version": "1.5.0",
-  "description": "FROST BOOST — игровая платформа с бенто-профилями, кастомными темами, публичными досье админов и мульти-админкой",
+  "version": "1.4.0",
+  "description": "FROST BOOST with Control Site RBAC, masked email profiles, custom themes, public admin dossiers and individual admin passwords",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

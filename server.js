@@ -1,51 +1,39 @@
 const express = require('express');
-const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const { promisify } = require('util');
+const scryptAsync = promisify(crypto.scrypt);
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+app.set('trust proxy', 1);
+
+const PORT = process.env.PORT || 3000;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
-const ADMIN_PASSWORD_ENV = process.env.ADMIN_PASSWORD || 'frost-owner-change-me';
-const SESSION_COOKIE = 'fb_session';
-const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 дней
-const VALID_THEMES = new Set(['frost-glass', 'arctic-neon', 'obsidian-ice', 'aurora-mint', 'crimson-zero']);
+fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
 
-app.disable('x-powered-by');
-app.use(express.json({ limit: '256kb' }));
+const adminTokens = new Map();
+const loginAttempts = new Map();
+const reviewAttempts = new Map();
+const authAttempts = new Map();
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const MAX_ADMIN_ATTEMPTS = 5;
+const MAX_REVIEWS_PER_WINDOW = 3;
+const MAX_AUTH_ATTEMPTS = 10;
+const WINDOW_MS = 15 * 60 * 1000;
+const ALLOWED_FEATURES = ['format', 'order', 'reviews', 'calc', 'gallery', 'ranks', 'faq'];
+const VALID_THEMES = ['frost-glass', 'arctic-neon', 'obsidian-ice', 'aurora-mint', 'crimson-zero'];
 
-// --- Безопасность паролей (scrypt) ---
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
-  return `${salt}:${hash}`;
-}
-
-function verifyPassword(password, storedHash) {
-  if (!storedHash || !storedHash.includes(':')) return false;
-  const [salt, originalHex] = storedHash.split(':');
-  const candidate = crypto.scryptSync(String(password), salt, 64);
-  const original = Buffer.from(originalHex, 'hex');
-  if (candidate.length !== original.length) return false;
-  return crypto.timingSafeEqual(candidate, original);
-}
-
-function safeEqual(a, b) {
-  const bufA = Buffer.from(String(a));
-  const bufB = Buffer.from(String(b));
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
-// --- Маскирование почты ---
 function maskEmail(email) {
-  if (!email || typeof email !== 'string' || !email.includes('@')) return '•••@•••';
-  const [local, domain] = email.split('@');
-  const visible = local.length <= 2 ? local[0] || '' : local.slice(0, 1);
-  return `${visible}•••@${domain}`;
+  const str = String(email || '').trim();
+  const at = str.indexOf('@');
+  if (at <= 0) return '•••@•••';
+  return `${str.slice(0, 1)}•••${str.slice(at)}`;
 }
 
-function slugify(value) {
+function slugifyAdmin(value) {
   return String(value || '')
     .toLowerCase()
     .trim()
@@ -53,789 +41,743 @@ function slugify(value) {
     .replace(/^-+|-+$/g, '') || `admin-${Date.now()}`;
 }
 
-function parseCookies(cookieHeader) {
-  const cookies = {};
-  if (!cookieHeader) return cookies;
-  cookieHeader.split(';').forEach((part) => {
-    const idx = part.indexOf('=');
-    if (idx === -1) return;
-    const key = part.slice(0, idx).trim();
-    const val = part.slice(idx + 1).trim();
-    try {
-      cookies[key] = decodeURIComponent(val);
-    } catch {
-      cookies[key] = val;
-    }
-  });
-  return cookies;
-}
-
-function setSessionCookie(res, token) {
-  const isProd = process.env.NODE_ENV === 'production';
-  const parts = [
-    `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Lax',
-    `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
-  ];
-  if (isProd) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
-}
-
-function clearSessionCookie(res) {
-  res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
-}
-
-// --- Хранилище данных (data.json с очередью и атомарной записью) ---
-function createDefaultData() {
-  return {
-    settings: {
-      siteName: 'FROST BOOST',
-      maintenanceMode: false,
-      announcement: 'Добро пожаловать в обновлённый FROST BOOST v1.5 — выберите свою тему в профиле.',
-    },
-    admins: [
-      {
-        id: 'adm_uninp',
-        slug: 'uninp',
-        username: 'Uninp',
-        email: 'owner@frostboost.gg',
-        role: 'superadmin',
-        accessLevel: 5,
-        tag: 'OWNER',
-        tagColor: '#22c55e',
-        bio: 'Главный администратор платформы FROST BOOST. По вопросам сотрудничества и технической поддержки.',
-        theme: 'frost-glass',
-        isOnline: true,
-        actionsCount: 0,
-        passwordHash: hashPassword(ADMIN_PASSWORD_ENV),
-        createdAt: new Date().toISOString(),
-      },
-    ],
-    users: [],
-    sessions: {},
-    orders: [],
-    reviews: [
-      {
-        id: 'rev_1',
-        author: 'Kira_V',
-        rating: 5,
-        text: 'Очень быстрый сервис и приятный интерфейс с темами. Всё чётко!',
-        createdAt: new Date().toISOString(),
-      },
-    ],
-    tickets: [],
-    bans: {
-      users: {},
-      devices: {},
-    },
-    audit: [],
-  };
-}
-
-let dataCache = null;
-let writeQueue = Promise.resolve();
-
-function loadData() {
-  if (dataCache) return dataCache;
-  if (!fs.existsSync(DATA_FILE)) {
-    dataCache = createDefaultData();
-    persistDataSync(dataCache);
-    return dataCache;
-  }
-  try {
-    const raw = fs.readFileSync(DATA_FILE, 'utf8');
-    dataCache = JSON.parse(raw);
-    if (!dataCache.sessions) dataCache.sessions = {};
-    if (!dataCache.admins) dataCache.admins = [];
-    if (!dataCache.users) dataCache.users = [];
-    if (!dataCache.bans) dataCache.bans = { users: {}, devices: {} };
-    if (!dataCache.audit) dataCache.audit = [];
-    if (!dataCache.orders) dataCache.orders = [];
-    if (!dataCache.reviews) dataCache.reviews = [];
-    if (!dataCache.tickets) dataCache.tickets = [];
-    if (!dataCache.settings) dataCache.settings = createDefaultData().settings;
-  } catch {
-    dataCache = createDefaultData();
-    persistDataSync(dataCache);
-  }
-  return dataCache;
-}
-
-function persistDataSync(data) {
-  const dir = path.dirname(DATA_FILE);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  const tmpFile = `${DATA_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tmpFile, DATA_FILE);
-}
-
-function mutateData(fn) {
-  writeQueue = writeQueue.then(() => {
-    const data = loadData();
-    const result = fn(data);
-    persistDataSync(data);
-    return result;
-  });
-  return writeQueue;
-}
-
-function addAudit(data, actor, action, target = '') {
-  data.audit.unshift({
-    id: `aud_${crypto.randomBytes(4).toString('hex')}`,
-    actor,
-    action,
-    target,
-    at: new Date().toISOString(),
-  });
-  if (data.audit.length > 300) data.audit.length = 300;
-}
-
-// --- Rate-limit в памяти ---
-const rateBuckets = new Map();
-function checkRateLimit(key, maxHits, windowMs) {
-  const now = Date.now();
-  const bucket = rateBuckets.get(key) || [];
-  const fresh = bucket.filter((ts) => now - ts < windowMs);
-  if (fresh.length >= maxHits) {
-    rateBuckets.set(key, fresh);
-    return false;
-  }
-  fresh.push(now);
-  rateBuckets.set(key, fresh);
-  return true;
-}
-
-// --- Помощники сессий и прав ---
-function getSession(req) {
-  const data = loadData();
-  const cookies = parseCookies(req.headers.cookie);
-  const token = cookies[SESSION_COOKIE] || req.headers['x-session-token'];
-  if (!token || !data.sessions[token]) return null;
-  const session = data.sessions[token];
-  if (Date.now() > session.expiresAt) {
-    delete data.sessions[token];
-    return null;
-  }
-  return { token, ...session };
-}
-
-function getDeviceId(req) {
-  return String(req.headers['x-device-id'] || '').slice(0, 128);
-}
-
-function getActiveDeviceBan(data, deviceId) {
-  if (!deviceId) return null;
-  const ban = data.bans.devices[deviceId];
-  if (!ban) return null;
-  if (ban.until && Date.now() > new Date(ban.until).getTime()) {
-    delete data.bans.devices[deviceId];
-    return null;
-  }
-  return ban;
-}
-
-function getActiveUserBan(data, userId) {
-  const ban = data.bans.users[userId];
-  if (!ban) return null;
-  if (ban.until && Date.now() > new Date(ban.until).getTime()) {
-    delete data.bans.users[userId];
-    return null;
-  }
-  return ban;
-}
-
-function sanitizePublicAdmin(admin) {
+function publicAdmin(admin) {
   return {
     id: admin.id,
     slug: admin.slug,
-    username: admin.username,
-    role: admin.role,
-    accessLevel: admin.accessLevel || 3,
+    name: admin.name,
+    role: admin.role || 'admin',
+    accessLevel: admin.role === 'superadmin' ? 5 : 3,
     tag: admin.tag || 'STAFF',
     tagColor: admin.tagColor || '#38bdf8',
     bio: admin.bio || '',
     theme: admin.theme || 'frost-glass',
     isOnline: Boolean(admin.isOnline),
-    actionsCount: admin.actionsCount || 0,
-    createdAt: admin.createdAt,
+    actionsCount: Number(admin.actionsCount || 0),
+    createdAt: admin.createdAt || new Date().toISOString()
   };
 }
 
-function sanitizePrivateAdmin(admin) {
+function privateAdmin(admin) {
   return {
-    ...sanitizePublicAdmin(admin),
-    email: admin.email,
-    maskedEmail: maskEmail(admin.email),
-    hasCustomPassword: true,
+    ...publicAdmin(admin),
+    email: admin.email || '',
+    maskedEmail: maskEmail(admin.email || '')
   };
 }
 
-function sanitizeUser(user) {
-  return {
-    id: user.id,
-    numericId: user.numericId,
-    username: user.username,
-    email: user.email,
-    maskedEmail: maskEmail(user.email),
-    theme: user.theme || 'frost-glass',
-    role: 'user',
-    isOnline: true,
-    createdAt: user.createdAt,
-  };
+const defaultData = {
+  settings: {
+    brandTitle: 'FROST BOOST',
+    ownerHandle: 'Uninp',
+    channelHandle: 'relallskyy1488',
+    maintenanceMode: false,
+    maintenanceTitle: 'Техническое обслуживание',
+    maintenanceMessage: 'Сайт временно обновляется. Скоро вернёмся.',
+    featureMaintenance: {}
+  },
+  reviews: [],
+  orders: [],
+  users: [],
+  tickets: [],
+  announcements: [],
+  bannedDevices: [],
+  admins: [],
+  adminSessions: {},
+  sessionSecret: crypto.randomBytes(32).toString('hex')
+};
+
+function readData() {
+  let data;
+  if (!fs.existsSync(DATA_FILE)) {
+    data = JSON.parse(JSON.stringify(defaultData));
+    writeData(data);
+    return data;
+  }
+  data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  data.settings = { ...defaultData.settings, ...(data.settings || {}) };
+  if (!data.settings.featureMaintenance || typeof data.settings.featureMaintenance !== 'object') data.settings.featureMaintenance = {};
+  data.reviews = Array.isArray(data.reviews) ? data.reviews : [];
+  data.orders = Array.isArray(data.orders) ? data.orders : [];
+  data.users = Array.isArray(data.users) ? data.users : [];
+  data.tickets = Array.isArray(data.tickets) ? data.tickets : [];
+  data.announcements = Array.isArray(data.announcements) ? data.announcements : [];
+  data.bannedDevices = Array.isArray(data.bannedDevices) ? data.bannedDevices : [];
+  data.admins = Array.isArray(data.admins) ? data.admins : [];
+  if (!data.adminSessions || typeof data.adminSessions !== 'object') data.adminSessions = {};
+  if (data.settings.ownerHandle === 'Uninp84') data.settings.ownerHandle = 'Uninp';
+  if (!data.sessionSecret) data.sessionSecret = defaultData.sessionSecret;
+  return data;
+}
+
+function writeData(data) {
+  const tmp = `${DATA_FILE}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmp, DATA_FILE);
+}
+
+function getClientIp(req) {
+  return String(req.ip || req.socket.remoteAddress || 'unknown');
+}
+
+function safeEqualPassword(input, expected) {
+  const a = crypto.createHash('sha256').update(String(input || '')).digest();
+  const b = crypto.createHash('sha256').update(String(expected || '')).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function cleanupExpiredAdminTokens() {
+  const now = Date.now();
+  for (const [token, entry] of adminTokens.entries()) {
+    const created = typeof entry === 'number' ? entry : entry.createdAt;
+    if (now - created > TOKEN_TTL_MS) adminTokens.delete(token);
+  }
+  const data = readData();
+  let dirty = false;
+  for (const [token, entry] of Object.entries(data.adminSessions || {})) {
+    if (!entry || now - Number(entry.createdAt || 0) > TOKEN_TTL_MS) {
+      delete data.adminSessions[token];
+      dirty = true;
+    }
+  }
+  if (dirty) writeData(data);
+}
+
+function resolveAdminFromToken(token) {
+  if (!token) return null;
+  cleanupExpiredAdminTokens();
+  const data = readData();
+  const mem = adminTokens.get(token);
+  const stored = data.adminSessions[token];
+  const entry = stored || (typeof mem === 'object' ? mem : null);
+  if (entry && entry.adminId) {
+    return data.admins.find((a) => a.id === entry.adminId) || null;
+  }
+  if (mem) return data.admins[0] || { id: 'adm_owner', slug: 'uninp', name: data.settings.ownerHandle || 'Uninp', role: 'superadmin', tag: 'OWNER', tagColor: '#22c55e', email: '', bio: '', theme: 'frost-glass', isOnline: true, actionsCount: 0 };
+  return null;
 }
 
 function requireAdmin(req, res, next) {
-  const session = getSession(req);
-  if (!session || session.type !== 'admin') {
-    return res.status(403).json({ error: 'Доступ запрещён: требуются права администратора.' });
-  }
-  const data = loadData();
-  const admin = data.admins.find((a) => a.id === session.subjectId);
-  if (!admin) {
-    return res.status(401).json({ error: 'Сессия администратора недействительна.' });
-  }
+  const token = req.headers['x-admin-token'];
+  const admin = resolveAdminFromToken(token);
+  if (!admin) return res.status(401).json({ error: 'Unauthorized' });
   req.admin = admin;
-  req.session = session;
-  return next();
+  req.adminToken = token;
+  next();
+}
+
+function getSessionSecret() {
+  const data = readData();
+  return process.env.SESSION_SECRET || data.sessionSecret;
+}
+
+function issueUserToken(user) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: user.id,
+    ver: Number(user.authVersion || 0),
+    exp: Date.now() + 30 * 24 * 60 * 60 * 1000
+  })).toString('base64url');
+  const signature = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+}
+
+function getUserFromToken(token) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 2) return null;
+    const [payload, signature] = parts;
+    const expected = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest();
+    const actual = Buffer.from(signature, 'base64url');
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!decoded.sub || !decoded.exp || decoded.exp < Date.now()) return null;
+    const data = readData();
+    const user = data.users.find((item) => item.id === decoded.sub);
+    if (!user || Number(user.authVersion || 0) !== Number(decoded.ver || 0)) return null;
+    return user;
+  } catch (_) {
+    return null;
+  }
+}
+
+function requestUserToken(req) {
+  const auth = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  return auth || req.headers['x-user-token'] || '';
+}
+
+function hashDeviceId(value) {
+  const id = String(value || '').trim();
+  if (id.length < 16 || id.length > 200) return '';
+  return crypto.createHash('sha256').update(id).digest('hex');
+}
+function deviceIsBanned(deviceId) {
+  const hash = hashDeviceId(deviceId);
+  if (!hash) return false;
+  return readData().bannedDevices.some((entry) => entry.hash === hash && (!entry.until || new Date(entry.until).getTime() > Date.now()));
+}
+function recordUserDevice(user, deviceId) {
+  const hash = hashDeviceId(deviceId);
+  if (hash) user.deviceHash = hash;
+}
+function banExpired(user) {
+  if (user.isBanned && user.banUntil && new Date(user.banUntil).getTime() <= Date.now()) {
+    const data = readData();
+    const stored = data.users.find((item) => item.id === user.id);
+    if (stored) { stored.isBanned = false; stored.banReason = ''; stored.banUntil = null; stored.bannedBy = ''; stored.authVersion = Number(stored.authVersion || 0) + 1; Object.assign(user, stored); writeData(data); }
+    return true;
+  }
+  return false;
 }
 
 function requireUser(req, res, next) {
-  const session = getSession(req);
-  if (!session || session.type !== 'user') {
-    return res.status(401).json({ error: 'Требуется вход в аккаунт.' });
+  if (deviceIsBanned(req.headers['x-device-id'])) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
+  const user = getUserFromToken(requestUserToken(req));
+  if (!user) return res.status(401).json({ error: 'Необходимо войти в аккаунт' });
+  if (user.isBanned && !banExpired(user)) {
+    return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null });
   }
-  const data = loadData();
-  const user = data.users.find((u) => u.id === session.subjectId);
-  if (!user) return res.status(401).json({ error: 'Пользователь не найден.' });
-  const ban = getActiveUserBan(data, user.id);
-  if (ban) {
-    return res.status(403).json({ error: `Аккаунт заблокирован: ${ban.reason || 'нарушение правил'}` });
-  }
-  req.user = user;
-  req.session = session;
-  return next();
+  req.account = user;
+  next();
 }
 
-function createSessionToken(data, type, subjectId) {
-  const token = crypto.randomBytes(32).toString('hex');
-  data.sessions[token] = {
-    type,
-    subjectId,
-    createdAt: Date.now(),
-    expiresAt: Date.now() + SESSION_TTL_MS,
+function publicUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    maskedEmail: maskEmail(user.email),
+    theme: VALID_THEMES.includes(user.theme) ? user.theme : 'frost-glass',
+    picture: user.picture || '',
+    provider: user.provider || 'password',
+    createdAt: user.createdAt,
+    isBanned: Boolean(user.isBanned),
+    banReason: user.banReason || '',
+    bannedBy: user.bannedBy || '',
+    banUntil: user.banUntil || null,
+    deviceBanned: Boolean(user.deviceBanned)
   };
-  return token;
 }
 
-// --- Проверка роли и прав (кнопка "Control Site") ---
-app.get('/api/auth/me', (req, res) => {
-  const data = loadData();
-  const deviceBan = getActiveDeviceBan(data, getDeviceId(req));
-  const session = getSession(req);
-
-  if (!session) {
-    return res.json({
-      authenticated: false,
-      isAdmin: false,
-      role: 'guest',
-      user: null,
-      admin: null,
-      deviceBanned: Boolean(deviceBan),
-      banInfo: deviceBan,
-    });
+function loginLimiter(map, req, maximum) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  let entry = map.get(ip);
+  if (!entry || now >= entry.resetAt) {
+    entry = { count: 0, resetAt: now + WINDOW_MS };
+    map.set(ip, entry);
   }
+  if (entry.count >= maximum) return false;
+  entry.count += 1;
+  return true;
+}
 
-  if (session.type === 'admin') {
-    const admin = data.admins.find((a) => a.id === session.subjectId);
-    if (!admin) {
-      clearSessionCookie(res);
-      return res.json({ authenticated: false, isAdmin: false, role: 'guest', user: null, admin: null });
-    }
-    return res.json({
-      authenticated: true,
-      isAdmin: true,
-      role: admin.role,
-      user: null,
-      admin: sanitizePrivateAdmin(admin),
-      deviceBanned: false,
-    });
+async function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = await scryptAsync(password, salt, 64);
+  return `scrypt$${salt}$${Buffer.from(derived).toString('hex')}`;
+}
+
+async function verifyPassword(password, stored) {
+  try {
+    const parts = String(stored || '').split('$');
+    if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+    const derived = Buffer.from(await scryptAsync(password, parts[1], 64));
+    const expected = Buffer.from(parts[2], 'hex');
+    return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+  } catch (_) {
+    return false;
   }
+}
 
-  const user = data.users.find((u) => u.id === session.subjectId);
-  if (!user) {
-    clearSessionCookie(res);
-    return res.json({ authenticated: false, isAdmin: false, role: 'guest', user: null, admin: null });
-  }
-  const userBan = getActiveUserBan(data, user.id);
-  return res.json({
-    authenticated: true,
-    isAdmin: false,
-    role: 'user',
-    user: sanitizeUser(user),
-    admin: null,
-    banned: Boolean(userBan),
-    banInfo: userBan,
-    deviceBanned: Boolean(deviceBan),
-  });
-});
+function getMaintenanceState() {
+  const settings = readData().settings;
+  return {
+    global: Boolean(settings.maintenanceMode),
+    features: settings.featureMaintenance || {}
+  };
+}
 
-// --- Публичное состояние сайта ---
+function isFeatureOffline(feature) {
+  const state = getMaintenanceState();
+  return state.global || Boolean(state.features[feature]);
+}
+
+if (!ADMIN_PASSWORD) {
+  console.warn('[WARN] ADMIN_PASSWORD is not set in Environment Variables. Admin login is disabled until configured.');
+}
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.static(__dirname));
+
+// Public state: settings and approved reviews only.
 app.get('/api/state', (req, res) => {
-  const data = loadData();
-  res.json({
-    settings: data.settings,
-    admins: data.admins.map(sanitizePublicAdmin),
-    reviews: data.reviews.slice(0, 50),
-  });
+  const data = readData();
+  const approvedReviews = data.reviews.filter((review) => review.status === 'approved' && !String(review.meta || '').includes('Демо'));
+  res.json({ settings: data.settings, reviews: approvedReviews, announcements: data.announcements.filter((a) => a.active !== false).slice(0, 5), admins: data.admins.map(publicAdmin), googleClientId: GOOGLE_CLIENT_ID || '' });
 });
 
-// --- Публичные профили админов (без почты и пароля) ---
-app.get('/api/admins', (req, res) => {
-  const data = loadData();
-  res.json({ admins: data.admins.map(sanitizePublicAdmin) });
+// Email + password registration.
+app.post('/api/auth/register', async (req, res) => {
+  if (!loginLimiter(authAttempts, req, MAX_AUTH_ATTEMPTS)) return res.status(429).json({ error: 'Слишком много попыток. Попробуйте через 15 минут.' });
+  const name = String(req.body?.name || '').trim().slice(0, 40);
+  const email = String(req.body?.email || '').trim().toLowerCase().slice(0, 120);
+  const password = String(req.body?.password || '');
+  if (name.length < 2) return res.status(400).json({ error: 'Имя должно содержать минимум 2 символа' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Введите корректную почту' });
+  if (password.length < 8 || password.length > 128) return res.status(400).json({ error: 'Пароль должен содержать от 8 до 128 символов' });
+  const deviceId = req.headers['x-device-id'] || req.body?.deviceId;
+  if (deviceIsBanned(deviceId)) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
+  const data = readData();
+  if (data.users.some((user) => user.email === email)) return res.status(409).json({ error: 'Аккаунт с такой почтой уже существует' });
+  const user = {
+    id: crypto.randomUUID(), name, email, picture: '', provider: 'password',
+    passwordHash: await hashPassword(password), createdAt: new Date().toISOString(),
+    isBanned: false, banReason: '', banUntil: null, bannedBy: '', deviceBanned: false, authVersion: 0
+  };
+  recordUserDevice(user, deviceId);
+  data.users.push(user);
+  writeData(data);
+  res.status(201).json({ token: issueUserToken(user), user: publicUser(user) });
 });
 
-app.get('/api/admins/:slug/profile', (req, res) => {
-  const data = loadData();
-  const slug = String(req.params.slug || '').toLowerCase();
-  const admin = data.admins.find((a) => a.slug.toLowerCase() === slug || a.username.toLowerCase() === slug);
-  if (!admin) return res.status(404).json({ error: 'Администратор не найден.' });
-
-  const session = getSession(req);
-  const isSelfOrOwner =
-    session &&
-    session.type === 'admin' &&
-    (session.subjectId === admin.id ||
-      data.admins.find((a) => a.id === session.subjectId)?.role === 'superadmin');
-
-  res.json({
-    admin: isSelfOrOwner ? sanitizePrivateAdmin(admin) : sanitizePublicAdmin(admin),
-    canEdit: Boolean(session && session.type === 'admin' && session.subjectId === admin.id),
-  });
-});
-
-// --- Вход админа по индивидуальному паролю ---
-app.post('/api/login', async (req, res) => {
-  const ip = req.ip || 'local';
-  if (!checkRateLimit(`adm_login:${ip}`, 12, 60_000)) {
-    return res.status(429).json({ error: 'Слишком много попыток входа. Попробуйте через минуту.' });
+// Email + password login.
+app.post('/api/auth/login', async (req, res) => {
+  if (!loginLimiter(authAttempts, req, MAX_AUTH_ATTEMPTS)) return res.status(429).json({ error: 'Слишком много попыток. Попробуйте через 15 минут.' });
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const data = readData();
+  const deviceId = req.headers['x-device-id'] || req.body?.deviceId;
+  if (deviceIsBanned(deviceId)) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
+  const user = data.users.find((item) => item.email === email);
+  if (!user || !user.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
+    return res.status(401).json({ error: 'Неверная почта или пароль' });
   }
-  const { identifier, password } = req.body || {};
-  if (!identifier || !password) {
-    return res.status(400).json({ error: 'Введите логин/почту и пароль администратора.' });
-  }
+  if (user.isBanned && !banExpired(user)) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null });
+  recordUserDevice(user, deviceId); writeData(data);
+  res.json({ token: issueUserToken(user), user: publicUser(user) });
+});
 
-  let result = null;
-  await mutateData((data) => {
-    const key = String(identifier).trim().toLowerCase();
-    const admin = data.admins.find(
-      (a) =>
-        a.username.toLowerCase() === key ||
-        a.slug.toLowerCase() === key ||
-        a.email.toLowerCase() === key
-    );
-    if (!admin || !verifyPassword(password, admin.passwordHash)) {
-      result = { status: 401, body: { error: 'Неверный логин или индивидуальный пароль.' } };
-      return;
+app.get('/api/auth/me', requireUser, (req, res) => res.json({ user: publicUser(req.account) }));
+
+// Google Identity Services: verify the ID token and persist the account.
+app.post('/api/auth/google', async (req, res) => {
+  if (!GOOGLE_CLIENT_ID) return res.status(503).json({ error: 'GOOGLE_CLIENT_ID is not configured on the server' });
+  if (!loginLimiter(authAttempts, req, MAX_AUTH_ATTEMPTS)) return res.status(429).json({ error: 'Слишком много попыток. Попробуйте позже.' });
+  const credential = req.body && req.body.credential;
+  if (!credential) return res.status(400).json({ error: 'Missing credential' });
+  try {
+    const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+    if (!verifyRes.ok) return res.status(401).json({ error: 'Invalid Google token' });
+    const payload = await verifyRes.json();
+    if (payload.aud !== GOOGLE_CLIENT_ID || !payload.email || String(payload.email_verified) !== 'true') {
+      return res.status(401).json({ error: 'Google account is not verified for this application' });
     }
-    admin.isOnline = true;
-    const token = createSessionToken(data, 'admin', admin.id);
-    addAudit(data, admin.username, 'Вход в админ-панель');
-    result = { status: 200, token, body: { isAdmin: true, admin: sanitizePrivateAdmin(admin) } };
-  });
-
-  if (result.token) setSessionCookie(res, result.token);
-  return res.status(result.status).json(result.body);
+    const data = readData();
+    const deviceId = req.headers['x-device-id'] || req.body?.deviceId;
+    if (deviceIsBanned(deviceId)) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
+    const email = String(payload.email).trim().toLowerCase().slice(0, 120);
+    let user = data.users.find((item) => item.email === email);
+    if (!user) {
+      user = {
+        id: crypto.randomUUID(), name: String(payload.name || payload.given_name || 'Пользователь').slice(0, 40),
+        email, picture: String(payload.picture || '').slice(0, 500), provider: 'google',
+        createdAt: new Date().toISOString(), isBanned: false, banReason: '', banUntil: null, bannedBy: '', deviceBanned: false, authVersion: 0
+      };
+      recordUserDevice(user, deviceId);
+      data.users.push(user);
+    } else {
+      user.picture = String(payload.picture || user.picture || '').slice(0, 500);
+      if (!user.name || user.provider === 'google') user.name = String(payload.name || user.name || 'Пользователь').slice(0, 40);
+      if (user.provider !== 'google') user.provider = 'password + Google';
+    }
+    recordUserDevice(user, deviceId);
+    writeData(data);
+    if (user.isBanned && !banExpired(user)) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null });
+    res.json({ token: issueUserToken(user), user: publicUser(user) });
+  } catch (error) {
+    console.error('[AUTH] Google verification failed:', error.message);
+    res.status(500).json({ error: 'Failed to verify Google token' });
+  }
 });
 
-app.post('/api/logout', async (req, res) => {
-  const session = getSession(req);
-  if (session) {
-    await mutateData((data) => {
-      delete data.sessions[session.token];
+// Public review submission; authenticated users are linked to their persistent accounts.
+app.post('/api/reviews/submit', (req, res) => {
+  if (isFeatureOffline('reviews')) return res.status(503).json({ error: 'Раздел отзывов временно на техническом обслуживании' });
+  if (!loginLimiter(reviewAttempts, req, MAX_REVIEWS_PER_WINDOW)) return res.status(429).json({ error: 'Too many reviews submitted recently' });
+  const text = String(req.body?.text || '').trim().slice(0, 500);
+  if (text.length < 5) return res.status(400).json({ error: 'Review text too short' });
+  const stars = Math.max(1, Math.min(5, parseInt(req.body?.stars, 10) || 5));
+  const format = String(req.body?.format || 'Буст').trim().slice(0, 40);
+  const user = getUserFromToken(requestUserToken(req));
+  if (user?.isBanned) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '' });
+  const author = user ? user.name : (String(req.body?.author || '').trim().slice(0, 40) || 'Клиент');
+  const data = readData();
+  const review = {
+    id: Date.now(), stars, text,
+    meta: `${author} • ${format} • ${new Date().toLocaleDateString('ru-RU')}`,
+    status: 'pending', reply: '', verifiedGoogle: Boolean(user && String(user.provider).includes('Google'))
+  };
+  data.reviews.unshift(review);
+  data.reviews = data.reviews.slice(0, 300);
+  writeData(data);
+  res.json({ ok: true, id: review.id });
+});
+
+
+async function ensureDefaultAdmins() {
+  const data = readData();
+  if (data.admins.length === 0 && ADMIN_PASSWORD) {
+    data.admins.push({
+      id: 'adm_owner',
+      slug: slugifyAdmin(data.settings.ownerHandle || 'Uninp'),
+      name: data.settings.ownerHandle || 'Uninp',
+      email: 'owner@frostboost.local',
+      role: 'superadmin',
+      tag: 'OWNER',
+      tagColor: '#22c55e',
+      bio: 'Главный администратор платформы FROST BOOST. По вопросам сотрудничества и поддержки.',
+      theme: 'frost-glass',
+      isOnline: true,
+      actionsCount: 0,
+      passwordHash: await hashPassword(ADMIN_PASSWORD),
+      createdAt: new Date().toISOString()
     });
+    writeData(data);
   }
-  clearSessionCookie(res);
+}
+
+// Admin login (supports individual per-admin password or legacy ADMIN_PASSWORD).
+app.post('/api/login', async (req, res) => {
+  await ensureDefaultAdmins();
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (entry && now < entry.resetAt && entry.count >= MAX_ADMIN_ATTEMPTS) return res.status(429).json({ error: 'Too many attempts' });
+  if (!entry || now >= entry.resetAt) loginAttempts.set(ip, { count: 0, resetAt: now + WINDOW_MS });
+
+  const data = readData();
+  const identifier = String(req.body?.identifier || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  if (!password) return res.status(400).json({ error: 'Введите пароль' });
+
+  let matchedAdmin = null;
+  if (identifier) {
+    const candidate = data.admins.find(
+      (a) => a.name.toLowerCase() === identifier || a.slug.toLowerCase() === identifier || String(a.email || '').toLowerCase() === identifier
+    );
+    if (candidate && candidate.passwordHash && (await verifyPassword(password, candidate.passwordHash))) {
+      matchedAdmin = candidate;
+    } else if (candidate && candidate.role === 'superadmin' && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
+      matchedAdmin = candidate;
+    }
+  } else {
+    for (const a of data.admins) {
+      if (a.passwordHash && (await verifyPassword(password, a.passwordHash))) {
+        matchedAdmin = a;
+        break;
+      }
+    }
+    if (!matchedAdmin && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
+      matchedAdmin = data.admins[0] || null;
+    }
+  }
+
+  if (!matchedAdmin) {
+    if (!data.admins.length && !ADMIN_PASSWORD) {
+      return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server' });
+    }
+    loginAttempts.get(ip).count += 1;
+    return res.status(403).json({ error: 'Неверный логин или пароль' });
+  }
+
+  loginAttempts.delete(ip);
+  cleanupExpiredAdminTokens();
+  const token = crypto.randomBytes(32).toString('hex');
+  matchedAdmin.isOnline = true;
+  data.adminSessions[token] = { adminId: matchedAdmin.id, createdAt: now };
+  writeData(data);
+  adminTokens.set(token, { adminId: matchedAdmin.id, createdAt: now });
+
+  res.json({
+    token,
+    admin: privateAdmin(matchedAdmin),
+    admins: data.admins.map(publicAdmin),
+    settings: data.settings,
+    reviews: data.reviews,
+    orders: data.orders,
+    users: data.users.map(publicUser),
+    userCount: data.users.length
+  });
+});
+
+app.post('/api/logout', (req, res) => {
+  const token = req.headers['x-admin-token'];
+  if (token) {
+    adminTokens.delete(token);
+    const data = readData();
+    if (data.adminSessions && data.adminSessions[token]) {
+      delete data.adminSessions[token];
+      writeData(data);
+    }
+  }
   res.json({ ok: true });
 });
 
-// --- Регистрация и вход пользователей ---
-app.post('/api/auth/register', async (req, res) => {
-  const ip = req.ip || 'local';
-  if (!checkRateLimit(`reg:${ip}`, 8, 60_000)) {
-    return res.status(429).json({ error: 'Слишком много регистраций. Подождите минуту.' });
-  }
-  const { username, email, password } = req.body || {};
-  const cleanName = String(username || '').trim();
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  if (cleanName.length < 2 || cleanName.length > 32) {
-    return res.status(400).json({ error: 'Имя должно быть от 2 до 32 символов.' });
-  }
-  if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-    return res.status(400).json({ error: 'Укажите корректную почту.' });
-  }
-  if (!password || String(password).length < 6) {
-    return res.status(400).json({ error: 'Пароль должен быть не короче 6 символов.' });
-  }
-
-  let result = null;
-  await mutateData((data) => {
-    const devBan = getActiveDeviceBan(data, getDeviceId(req));
-    if (devBan) {
-      result = { status: 403, body: { error: `Устройство заблокировано: ${devBan.reason || ''}` } };
-      return;
-    }
-    if (data.users.some((u) => u.email === cleanEmail)) {
-      result = { status: 409, body: { error: 'Аккаунт с такой почтой уже существует.' } };
-      return;
-    }
-    const user = {
-      id: `usr_${crypto.randomBytes(6).toString('hex')}`,
-      numericId: 100000 + Math.floor(Math.random() * 899999),
-      username: cleanName,
-      email: cleanEmail,
-      passwordHash: hashPassword(password),
-      theme: 'frost-glass',
-      createdAt: new Date().toISOString(),
-    };
-    data.users.push(user);
-    const token = createSessionToken(data, 'user', user.id);
-    result = { status: 201, token, body: { isAdmin: false, user: sanitizeUser(user) } };
-  });
-
-  if (result.token) setSessionCookie(res, result.token);
-  return res.status(result.status).json(result.body);
-});
-
-app.post('/api/auth/login', async (req, res) => {
-  const ip = req.ip || 'local';
-  if (!checkRateLimit(`usr_login:${ip}`, 15, 60_000)) {
-    return res.status(429).json({ error: 'Слишком много попыток входа. Попробуйте позже.' });
-  }
-  const { email, password } = req.body || {};
-  const cleanEmail = String(email || '').trim().toLowerCase();
-
-  let result = null;
-  await mutateData((data) => {
-    const user = data.users.find((u) => u.email === cleanEmail);
-    if (!user || !verifyPassword(password || '', user.passwordHash)) {
-      result = { status: 401, body: { error: 'Неверная почта или пароль.' } };
-      return;
-    }
-    const ban = getActiveUserBan(data, user.id);
-    if (ban) {
-      result = { status: 403, body: { error: `Аккаунт заблокирован: ${ban.reason || 'нарушение правил'}` } };
-      return;
-    }
-    const token = createSessionToken(data, 'user', user.id);
-    result = { status: 200, token, body: { isAdmin: false, user: sanitizeUser(user) } };
-  });
-
-  if (result.token) setSessionCookie(res, result.token);
-  return res.status(result.status).json(result.body);
-});
-
-// --- Обновление профиля пользователя (имя, почта, пароль, тема) ---
-app.patch('/api/profile', requireUser, async (req, res) => {
-  const { username, email, currentPassword, newPassword, theme } = req.body || {};
-  let result = null;
-
-  await mutateData((data) => {
-    const user = data.users.find((u) => u.id === req.user.id);
-    if (!user) {
-      result = { status: 404, body: { error: 'Пользователь не найден.' } };
-      return;
-    }
-
-    if (username !== undefined) {
-      const cleanName = String(username).trim();
-      if (cleanName.length < 2 || cleanName.length > 32) {
-        result = { status: 400, body: { error: 'Имя должно быть от 2 до 32 символов.' } };
-        return;
-      }
-      user.username = cleanName;
-    }
-
-    if (theme !== undefined) {
-      if (!VALID_THEMES.has(theme)) {
-        result = { status: 400, body: { error: 'Неизвестная тема оформления.' } };
-        return;
-      }
-      user.theme = theme;
-    }
-
-    if (email !== undefined) {
-      const cleanEmail = String(email).trim().toLowerCase();
-      if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-        result = { status: 400, body: { error: 'Некорректный адрес почты.' } };
-        return;
-      }
-      if (data.users.some((u) => u.email === cleanEmail && u.id !== user.id)) {
-        result = { status: 409, body: { error: 'Эта почта уже занята другим аккаунтом.' } };
-        return;
-      }
-      user.email = cleanEmail;
-    }
-
-    if (newPassword) {
-      if (!verifyPassword(currentPassword || '', user.passwordHash)) {
-        result = { status: 400, body: { error: 'Текущий пароль указан неверно.' } };
-        return;
-      }
-      if (String(newPassword).length < 6) {
-        result = { status: 400, body: { error: 'Новый пароль должен быть не короче 6 символов.' } };
-        return;
-      }
-      user.passwordHash = hashPassword(newPassword);
-    }
-
-    result = { status: 200, body: { user: sanitizeUser(user) } };
-  });
-
-  return res.status(result.status).json(result.body);
-});
-
-// --- Профиль текущего админа и смена собственного пароля ---
-app.patch('/api/admin/me/profile', requireAdmin, async (req, res) => {
-  const { email, currentPassword, newPassword, bio, tag, tagColor, theme } = req.body || {};
-  let result = null;
-
-  await mutateData((data) => {
-    const admin = data.admins.find((a) => a.id === req.admin.id);
-    if (!admin) {
-      result = { status: 404, body: { error: 'Админ не найден.' } };
-      return;
-    }
-
-    if (email !== undefined) {
-      const cleanEmail = String(email).trim().toLowerCase();
-      if (!cleanEmail.includes('@')) {
-        result = { status: 400, body: { error: 'Некорректный email.' } };
-        return;
-      }
-      admin.email = cleanEmail;
-    }
-
-    if (bio !== undefined) admin.bio = String(bio).slice(0, 260);
-    if (tag !== undefined) admin.tag = String(tag).trim().toUpperCase().slice(0, 16) || admin.tag;
-    if (tagColor !== undefined && /^#[0-9a-f]{6}$/i.test(tagColor)) admin.tagColor = tagColor;
-    if (theme !== undefined && VALID_THEMES.has(theme)) admin.theme = theme;
-
-    if (newPassword) {
-      if (!verifyPassword(currentPassword || '', admin.passwordHash)) {
-        result = { status: 400, body: { error: 'Текущий пароль админа указан неверно.' } };
-        return;
-      }
-      if (String(newPassword).length < 6) {
-        result = { status: 400, body: { error: 'Новый пароль должен быть не короче 6 символов.' } };
-        return;
-      }
-      admin.passwordHash = hashPassword(newPassword);
-      addAudit(data, admin.username, 'Сменил свой индивидуальный пароль');
-    }
-
-    admin.actionsCount = (admin.actionsCount || 0) + 1;
-    result = { status: 200, body: { admin: sanitizePrivateAdmin(admin) } };
-  });
-
-  return res.status(result.status).json(result.body);
-});
-
-// --- Управление составом админов (только superadmin / OWNER) ---
-app.get('/api/admin/staff', requireAdmin, (req, res) => {
-  const data = loadData();
-  const isOwner = req.admin.role === 'superadmin';
+// Check current admin session (used to toggle Control Site button).
+app.get('/api/admin/me', requireAdmin, (req, res) => {
+  const data = readData();
   res.json({
-    admins: data.admins.map((a) => (isOwner || a.id === req.admin.id ? sanitizePrivateAdmin(a) : sanitizePublicAdmin(a))),
+    isAdmin: true,
+    admin: privateAdmin(req.admin),
+    admins: data.admins.map(publicAdmin),
+    settings: data.settings,
+    reviews: data.reviews,
+    orders: data.orders,
+    users: data.users.map(publicUser),
+    userCount: data.users.length
   });
+});
+
+// Public admin dossiers (no email or password ever exposed).
+app.get('/api/admins', async (req, res) => {
+  await ensureDefaultAdmins();
+  const data = readData();
+  res.json({ admins: data.admins.map(publicAdmin) });
+});
+
+app.get('/api/admins/:slug/profile', async (req, res) => {
+  await ensureDefaultAdmins();
+  const data = readData();
+  const slug = String(req.params.slug || '').toLowerCase();
+  const admin = data.admins.find((a) => a.slug.toLowerCase() === slug || a.name.toLowerCase() === slug);
+  if (!admin) return res.status(404).json({ error: 'Администратор не найден' });
+  const caller = resolveAdminFromToken(req.headers['x-admin-token']);
+  const canPrivate = Boolean(caller && (caller.id === admin.id || caller.role === 'superadmin'));
+  res.json({ admin: canPrivate ? privateAdmin(admin) : publicAdmin(admin), canEdit: Boolean(caller && caller.id === admin.id) });
+});
+
+// Admin updates own profile / tag / email / individual password / theme.
+app.patch('/api/admin/me/profile', requireAdmin, async (req, res) => {
+  const data = readData();
+  const admin = data.admins.find((a) => a.id === req.admin.id);
+  if (!admin) return res.status(404).json({ error: 'Админ не найден' });
+  const { name, email, bio, tag, tagColor, theme, currentPassword, newPassword } = req.body || {};
+  if (typeof name === 'string' && name.trim().length >= 2) admin.name = name.trim().slice(0, 32);
+  if (typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) admin.email = email.trim().toLowerCase().slice(0, 120);
+  if (typeof bio === 'string') admin.bio = bio.trim().slice(0, 280);
+  if (typeof tag === 'string' && tag.trim()) admin.tag = tag.trim().toUpperCase().slice(0, 16);
+  if (typeof tagColor === 'string' && /^#[0-9a-f]{6}$/i.test(tagColor.trim())) admin.tagColor = tagColor.trim();
+  if (VALID_THEMES.includes(theme)) admin.theme = theme;
+  if (newPassword) {
+    if (String(newPassword).length < 6) return res.status(400).json({ error: 'Новый пароль минимум 6 символов' });
+    const okCurr = (admin.passwordHash && (await verifyPassword(currentPassword || '', admin.passwordHash)))
+      || (admin.role === 'superadmin' && ADMIN_PASSWORD && safeEqualPassword(currentPassword || '', ADMIN_PASSWORD));
+    if (!okCurr) return res.status(403).json({ error: 'Текущий пароль указан неверно' });
+    admin.passwordHash = await hashPassword(String(newPassword));
+  }
+  admin.actionsCount = Number(admin.actionsCount || 0) + 1;
+  writeData(data);
+  res.json({ ok: true, admin: privateAdmin(admin), admins: data.admins.map(publicAdmin) });
+});
+
+// Multi-admin management (OWNER creates new admins with individual passwords).
+app.get('/api/admin/staff', requireAdmin, (req, res) => {
+  const data = readData();
+  const isOwner = req.admin.role === 'superadmin';
+  res.json({ admins: data.admins.map((a) => (isOwner || a.id === req.admin.id ? privateAdmin(a) : publicAdmin(a))) });
 });
 
 app.post('/api/admin/staff', requireAdmin, async (req, res) => {
   if (req.admin.role !== 'superadmin') {
-    return res.status(403).json({ error: 'Создавать новых админов может только OWNER.' });
+    return res.status(403).json({ error: 'Добавлять админов может только OWNER' });
   }
-  const { username, email, password, tag, tagColor, role, bio } = req.body || {};
-  if (!username || !password || String(password).length < 6) {
-    return res.status(400).json({ error: 'Нужно имя и индивидуальный пароль (минимум 6 символов).' });
+  const { name, email, password, tag, tagColor, bio, role } = req.body || {};
+  const cleanName = String(name || '').trim().slice(0, 32);
+  if (cleanName.length < 2) return res.status(400).json({ error: 'Введите имя администратора' });
+  if (!password || String(password).length < 6) return res.status(400).json({ error: 'Пароль минимум 6 символов' });
+  const data = readData();
+  const slug = slugifyAdmin(cleanName);
+  if (data.admins.some((a) => a.slug === slug || a.name.toLowerCase() === cleanName.toLowerCase())) {
+    return res.status(409).json({ error: 'Администратор с таким именем уже есть' });
   }
+  const created = {
+    id: crypto.randomUUID(),
+    slug,
+    name: cleanName,
+    email: String(email || `${slug}@frostboost.local`).trim().toLowerCase().slice(0, 120),
+    role: role === 'superadmin' ? 'superadmin' : 'admin',
+    tag: String(tag || 'MOD').trim().toUpperCase().slice(0, 16),
+    tagColor: /^#[0-9a-f]{6}$/i.test(String(tagColor || '').trim()) ? String(tagColor).trim() : '#38bdf8',
+    bio: String(bio || 'Сотрудник команды FROST BOOST.').trim().slice(0, 280),
+    theme: 'frost-glass',
+    isOnline: false,
+    actionsCount: 0,
+    passwordHash: await hashPassword(String(password)),
+    createdAt: new Date().toISOString()
+  };
+  data.admins.push(created);
+  const caller = data.admins.find((a) => a.id === req.admin.id);
+  if (caller) caller.actionsCount = Number(caller.actionsCount || 0) + 1;
+  writeData(data);
+  res.status(201).json({ ok: true, admin: privateAdmin(created), admins: data.admins.map(publicAdmin) });
+});
 
-  let result = null;
-  await mutateData((data) => {
-    const slug = slugify(username);
-    if (data.admins.some((a) => a.slug === slug || a.username.toLowerCase() === String(username).trim().toLowerCase())) {
-      result = { status: 409, body: { error: 'Администратор с таким именем уже существует.' } };
-      return;
+// User updates own profile: name, email, password, custom theme.
+app.patch('/api/profile', requireUser, async (req, res) => {
+  const data = readData();
+  const user = data.users.find((u) => u.id === req.account.id);
+  if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
+  const { name, email, theme, currentPassword, newPassword } = req.body || {};
+  if (typeof name === 'string') {
+    const clean = name.trim().slice(0, 40);
+    if (clean.length < 2) return res.status(400).json({ error: 'Имя минимум 2 символа' });
+    user.name = clean;
+  }
+  if (typeof email === 'string') {
+    const cleanEmail = email.trim().toLowerCase().slice(0, 120);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return res.status(400).json({ error: 'Некорректная почта' });
+    if (data.users.some((u) => u.email === cleanEmail && u.id !== user.id)) {
+      return res.status(409).json({ error: 'Эта почта уже занята' });
     }
-    const cleanRole = role === 'superadmin' ? 'superadmin' : 'admin';
-    const newAdmin = {
-      id: `adm_${crypto.randomBytes(4).toString('hex')}`,
-      slug,
-      username: String(username).trim().slice(0, 28),
-      email: String(email || `${slug}@frostboost.gg`).trim().toLowerCase(),
-      role: cleanRole,
-      accessLevel: cleanRole === 'superadmin' ? 5 : 3,
-      tag: String(tag || 'MOD').trim().toUpperCase().slice(0, 16),
-      tagColor: /^#[0-9a-f]{6}$/i.test(tagColor || '') ? tagColor : '#38bdf8',
-      bio: String(bio || 'Сотрудник команды FROST BOOST.').slice(0, 260),
-      theme: 'frost-glass',
-      isOnline: false,
-      actionsCount: 0,
-      passwordHash: hashPassword(password),
-      createdAt: new Date().toISOString(),
-    };
-    data.admins.push(newAdmin);
-    req.admin.actionsCount = (req.admin.actionsCount || 0) + 1;
-    addAudit(data, req.admin.username, 'Добавил администратора', `${newAdmin.username} [${newAdmin.tag}]`);
-    result = { status: 201, body: { admin: sanitizePrivateAdmin(newAdmin) } };
-  });
-
-  return res.status(result.status).json(result.body);
-});
-
-// --- Настройки сайта и аудит ---
-app.patch('/api/admin/settings', requireAdmin, async (req, res) => {
-  const { maintenanceMode, announcement } = req.body || {};
-  let settings = null;
-  await mutateData((data) => {
-    if (maintenanceMode !== undefined) data.settings.maintenanceMode = Boolean(maintenanceMode);
-    if (announcement !== undefined) data.settings.announcement = String(announcement).slice(0, 300);
-    const adm = data.admins.find((a) => a.id === req.admin.id);
-    if (adm) adm.actionsCount = (adm.actionsCount || 0) + 1;
-    addAudit(data, req.admin.username, 'Обновил настройки сайта');
-    settings = data.settings;
-  });
-  res.json({ settings });
-});
-
-app.get('/api/admin/audit', requireAdmin, (req, res) => {
-  const data = loadData();
-  res.json({ audit: data.audit.slice(0, 100) });
-});
-
-// --- Отзывы ---
-app.post('/api/reviews/submit', async (req, res) => {
-  const ip = req.ip || 'local';
-  if (!checkRateLimit(`rev:${ip}`, 5, 60_000)) {
-    return res.status(429).json({ error: 'Слишком много отзывов. Попробуйте позже.' });
+    user.email = cleanEmail;
   }
-  const { author, rating, text } = req.body || {};
-  const cleanText = String(text || '').trim();
-  if (cleanText.length < 4) return res.status(400).json({ error: 'Отзыв слишком короткий.' });
-
-  let review = null;
-  await mutateData((data) => {
-    review = {
-      id: `rev_${crypto.randomBytes(4).toString('hex')}`,
-      author: String(author || 'Гость').trim().slice(0, 32),
-      rating: Math.max(1, Math.min(5, Number(rating) || 5)),
-      text: cleanText.slice(0, 400),
-      createdAt: new Date().toISOString(),
-    };
-    data.reviews.unshift(review);
-  });
-  res.status(201).json({ review });
+  if (VALID_THEMES.includes(theme)) user.theme = theme;
+  if (newPassword) {
+    if (String(newPassword).length < 8) return res.status(400).json({ error: 'Новый пароль минимум 8 символов' });
+    if (user.passwordHash && !(await verifyPassword(currentPassword || '', user.passwordHash))) {
+      return res.status(403).json({ error: 'Текущий пароль указан неверно' });
+    }
+    user.passwordHash = await hashPassword(String(newPassword));
+    user.authVersion = Number(user.authVersion || 0) + 1;
+  }
+  writeData(data);
+  res.json({ ok: true, token: issueUserToken(user), user: publicUser(user) });
 });
 
-app.delete('/api/admin/reviews/:id', requireAdmin, async (req, res) => {
-  await mutateData((data) => {
-    data.reviews = data.reviews.filter((r) => r.id !== req.params.id);
-    addAudit(data, req.admin.username, 'Удалил отзыв', req.params.id);
-  });
+// Public order submission.
+app.post('/api/orders', (req, res) => {
+  if (isFeatureOffline('order')) return res.status(503).json({ error: 'Приём заказов временно на техническом обслуживании' });
+  const data = readData();
+  const time = String(req.body?.time || new Date().toLocaleString('ru-RU')).slice(0, 64);
+  const text = String(req.body?.text || '').slice(0, 2000);
+  if (!text.trim()) return res.status(400).json({ error: 'Empty order' });
+  data.orders.unshift({ id: Date.now(), time, text });
+  data.orders = data.orders.slice(0, 200);
+  writeData(data);
   res.json({ ok: true });
 });
 
-// --- Заказы ---
-app.post('/api/orders', async (req, res) => {
-  const { service, contact, note } = req.body || {};
-  if (!service) return res.status(400).json({ error: 'Укажите услугу.' });
-  const session = getSession(req);
-  let order = null;
-  await mutateData((data) => {
-    order = {
-      id: `ord_${crypto.randomBytes(4).toString('hex')}`,
-      userId: session?.type === 'user' ? session.subjectId : null,
-      service: String(service).slice(0, 100),
-      contact: String(contact || '').slice(0, 100),
-      note: String(note || '').slice(0, 300),
-      status: 'new',
-      createdAt: new Date().toISOString(),
-    };
-    data.orders.unshift(order);
-  });
-  res.status(201).json({ order });
+// Protected admin endpoints.
+app.put('/api/orders', requireAdmin, (req, res) => {
+  const data = readData();
+  data.orders = Array.isArray(req.body.orders) ? req.body.orders.slice(0, 500) : [];
+  writeData(data);
+  res.json({ ok: true });
 });
 
-app.get('/api/admin/orders', requireAdmin, (req, res) => {
-  res.json({ orders: loadData().orders });
+app.put('/api/settings', requireAdmin, (req, res) => {
+  const data = readData();
+  const body = req.body || {};
+  const next = { ...data.settings };
+  for (const key of ['brandTitle', 'ownerHandle', 'channelHandle', 'maintenanceTitle', 'maintenanceMessage']) {
+    if (typeof body[key] === 'string') next[key] = body[key].trim().slice(0, key === 'maintenanceMessage' ? 500 : 100);
+  }
+  if (typeof body.maintenanceMode === 'boolean') next.maintenanceMode = body.maintenanceMode;
+  if (body.featureMaintenance && typeof body.featureMaintenance === 'object') {
+    next.featureMaintenance = { ...(next.featureMaintenance || {}) };
+    for (const key of ALLOWED_FEATURES) {
+      if (typeof body.featureMaintenance[key] === 'boolean') next.featureMaintenance[key] = body.featureMaintenance[key];
+    }
+  }
+  data.settings = next;
+  writeData(data);
+  res.json({ ok: true, settings: data.settings });
 });
 
-app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
-  const { status } = req.body || {};
-  let updated = null;
-  await mutateData((data) => {
-    const order = data.orders.find((o) => o.id === req.params.id);
-    if (!order) return;
-    if (['new', 'in_progress', 'done', 'cancelled'].includes(status)) order.status = status;
-    addAudit(data, req.admin.username, 'Изменил статус заказа', `${order.id} → ${order.status}`);
-    updated = order;
-  });
-  if (!updated) return res.status(404).json({ error: 'Заказ не найден.' });
-  res.json({ order: updated });
+app.get('/api/admin/users', requireAdmin, (req, res) => {
+  const data = readData();
+  res.json({ users: data.users.map(publicUser), total: data.users.length });
 });
 
-// --- Тикеты поддержки ---
-app.post('/api/tickets', async (req, res) => {
-  const { subject, message } = req.body || {};
-  if (!subject || !message) return res.status(400).json({ error: 'Заполните тему и сообщение.' });
-  const session = getSession(req);
-  let ticket = null;
-  await mutateData((data) => {
-    ticket = {
-      id: `tkt_${crypto.randomBytes(4).toString('hex')}`,
-      userId: session?.type === 'user' ? session.subjectId : null,
-      subject: String(subject).slice(0, 100),
-      message: String(message).slice(0, 500),
-      status: 'open',
-      reply: '',
-      createdAt: new Date().toISOString(),
-    };
-    data.tickets.unshift(ticket);
-  });
-  res.status(201).json({ ticket });
+app.patch('/api/admin/users/:id/ban', requireAdmin, (req, res) => {
+  const data = readData();
+  const user = data.users.find((item) => item.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
+  const banned = Boolean(req.body?.banned);
+  user.isBanned = banned;
+  user.banReason = banned ? String(req.body?.reason || 'Нарушение правил').trim().slice(0, 200) : '';
+  user.bannedBy = banned ? 'Администрация FROST BOOST' : '';
+  const hours = Math.max(0, Math.min(8760, Number(req.body?.durationHours) || 0));
+  user.banUntil = banned && hours ? new Date(Date.now() + hours * 3600000).toISOString() : null;
+  user.bannedAt = banned ? new Date().toISOString() : null;
+  user.deviceBanned = Boolean(banned && req.body?.banDevice && user.deviceHash);
+  if (user.deviceBanned) {
+    data.bannedDevices = data.bannedDevices.filter((entry) => entry.hash !== user.deviceHash);
+    data.bannedDevices.push({ hash: user.deviceHash, userId: user.id, reason: user.banReason, until: user.banUntil, createdAt: new Date().toISOString() });
+  } else if (!banned && user.deviceHash) {
+    data.bannedDevices = data.bannedDevices.filter((entry) => entry.hash !== user.deviceHash);
+  }
+  user.authVersion = Number(user.authVersion || 0) + 1;
+  writeData(data);
+  res.json({ ok: true, user: publicUser(user) });
 });
 
-app.get('/api/admin/tickets', requireAdmin, (req, res) => {
-  res.json({ tickets: loadData().tickets });
+// User support tickets. Only authenticated accounts can create their own ticket.
+app.post('/api/tickets', requireUser, (req, res) => {
+  const subject = String(req.body?.subject || '').trim().slice(0, 100);
+  const message = String(req.body?.message || '').trim().slice(0, 2000);
+  if (subject.length < 3 || message.length < 5) return res.status(400).json({ error: 'Заполните тему и сообщение.' });
+  const data = readData();
+  const ticket = { id: crypto.randomUUID(), userId: req.account.id, userName: req.account.name, userEmail: req.account.email, subject, messages: [{ from: 'user', text: message, at: new Date().toISOString() }], status: 'open', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  data.tickets.unshift(ticket); data.tickets = data.tickets.slice(0, 300); writeData(data);
+  res.status(201).json({ ok: true, ticket: { id: ticket.id, subject: ticket.subject, status: ticket.status, createdAt: ticket.createdAt } });
+});
+app.get('/api/tickets/mine', requireUser, (req, res) => {
+  const data = readData();
+  res.json({ tickets: data.tickets.filter((t) => t.userId === req.account.id).map((t) => ({ id:t.id, subject:t.subject, messages:t.messages, status:t.status, createdAt:t.createdAt, updatedAt:t.updatedAt })) });
+});
+app.get('/api/admin/tickets', requireAdmin, (req, res) => res.json({ tickets: readData().tickets }));
+app.patch('/api/admin/tickets/:id', requireAdmin, (req, res) => {
+  const data = readData(), ticket = data.tickets.find((t) => t.id === req.params.id);
+  if (!ticket) return res.status(404).json({ error: 'Тикет не найден' });
+  const reply = String(req.body?.reply || '').trim().slice(0, 2000);
+  if (reply) ticket.messages.push({ from: 'admin', text: reply, at: new Date().toISOString() });
+  if (['open','answered','closed'].includes(req.body?.status)) ticket.status = req.body.status;
+  ticket.updatedAt = new Date().toISOString(); writeData(data); res.json({ ok:true, ticket });
+});
+app.post('/api/admin/announcements', requireAdmin, (req, res) => {
+  const text = String(req.body?.text || '').trim().slice(0, 500);
+  if (text.length < 2) return res.status(400).json({ error: 'Введите текст объявления.' });
+  const data = readData(); const item = { id: crypto.randomUUID(), text, active: true, createdAt: new Date().toISOString() };
+  data.announcements.unshift(item); data.announcements = data.announcements.slice(0, 20); writeData(data); res.status(201).json({ ok:true, announcement:item });
+});
+app.delete('/api/admin/announcements/:id', requireAdmin, (req, res) => {
+  const data = readData(); data.announcements = data.announcements.filter((a) => a.id !== req.params.id); writeData(data); res.json({ok:true});
 });
 
-app.patch('/api/admin/tickets/:id', requireAdmin, async (req, res) => {
-  const { status, reply } = req.body || {};
-  let updated = null;
-  await mutateData((data) => {
-    const ticket = data.tickets.find((t) => t.id === req.params.id);
-    if (!ticket) return;
-    if (['open', 'answered', 'closed'].includes(status)) ticket.status = status;
-    if (reply !== undefined) ticket.reply = String(reply).slice(0, 500);
-    addAudit(data, req.admin.username, 'Ответил на тикет', ticket.id);
-    updated = ticket;
-  });
-  if (!updated) return res.status(404).json({ error: 'Тикет не найден.' });
-  res.json({ ticket: updated });
+app.post('/api/reviews', requireAdmin, (req, res) => {
+  const data = readData();
+  data.reviews.unshift(req.body);
+  writeData(data);
+  res.json({ ok: true });
 });
 
-// --- SPA-страница ---
-app.get(['/', '/admin/:slug', '/profile', '/reviews', '/support'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+app.put('/api/reviews/:id', requireAdmin, (req, res) => {
+  const data = readData();
+  const id = Number(req.params.id);
+  const index = data.reviews.findIndex((review) => Number(review.id) === id);
+  if (index === -1) return res.status(404).json({ error: 'Not found' });
+  data.reviews[index] = req.body;
+  writeData(data);
+  res.json({ ok: true });
 });
 
-app.use((err, req, res, _next) => {
-  console.error(err);
-  res.status(500).json({ error: 'Внутренняя ошибка сервера.' });
+app.delete('/api/reviews/:id', requireAdmin, (req, res) => {
+  const data = readData();
+  const id = Number(req.params.id);
+  data.reviews = data.reviews.filter((review) => Number(review.id) !== id);
+  writeData(data);
+  res.json({ ok: true });
 });
 
-loadData();
-app.listen(PORT, () => {
-  console.log(`FROST BOOST v1.5 running at http://localhost:${PORT}`);
-});
+ensureDefaultAdmins().then(() => app.listen(PORT, () => console.log(`FROST BOOST server running on http://localhost:${PORT}`)));
