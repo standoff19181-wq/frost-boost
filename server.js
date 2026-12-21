@@ -15,6 +15,7 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
 
 const adminTokens = new Map();
+const adminTokenProfiles = new Map();
 const loginAttempts = new Map();
 const reviewAttempts = new Map();
 const authAttempts = new Map();
@@ -42,6 +43,7 @@ const defaultData = {
   reviews: [],
   orders: [],
   users: [],
+  admins: [],
   tickets: [],
   announcements: [],
   activity: [],
@@ -62,6 +64,7 @@ function readData() {
   data.reviews = Array.isArray(data.reviews) ? data.reviews : [];
   data.orders = Array.isArray(data.orders) ? data.orders : [];
   data.users = Array.isArray(data.users) ? data.users : [];
+  data.admins = Array.isArray(data.admins) ? data.admins : [];
   data.tickets = Array.isArray(data.tickets) ? data.tickets : [];
   data.announcements = Array.isArray(data.announcements) ? data.announcements : [];
   data.activity = Array.isArray(data.activity) ? data.activity : [];
@@ -90,7 +93,7 @@ function safeEqualPassword(input, expected) {
 function cleanupExpiredAdminTokens() {
   const now = Date.now();
   for (const [token, createdAt] of adminTokens.entries()) {
-    if (now - createdAt > TOKEN_TTL_MS) adminTokens.delete(token);
+    if (now - createdAt > TOKEN_TTL_MS) { adminTokens.delete(token); adminTokenProfiles.delete(token); }
   }
 }
 
@@ -127,6 +130,7 @@ function recordActivity(type, text, details = {}) {
 function requireAdmin(req, res, next) {
   const token = req.headers['x-admin-token'];
   if (!isAdminTokenValid(token)) return res.status(401).json({ error: 'Unauthorized' });
+  req.adminProfile = adminTokenProfiles.get(token) || { id: 'legacy-owner', name: 'Владелец', tag: 'OWNER', role: 'owner' };
   next();
 }
 
@@ -219,6 +223,18 @@ function publicUser(user) {
     bannedBy: user.bannedBy || '',
     banUntil: user.banUntil || null,
     deviceBanned: Boolean(user.deviceBanned)
+  };
+}
+
+function publicAdmin(admin) {
+  return {
+    id: admin.id,
+    name: admin.name,
+    tag: admin.tag,
+    role: admin.role,
+    bio: admin.bio || '',
+    picture: admin.picture || '',
+    createdAt: admin.createdAt
   };
 }
 
@@ -374,6 +390,45 @@ app.post('/api/auth/login', async (req, res) => {
 
 app.get('/api/auth/me', requireUser, (req, res) => res.json({ user: publicUser(req.account) }));
 
+app.patch('/api/auth/profile', requireUser, async (req, res) => {
+  const data = readData();
+  const user = data.users.find((item) => item.id === req.account.id);
+  if (!user) return res.status(404).json({ error: 'Аккаунт не найден' });
+  const name = String(req.body?.name || '').trim().slice(0, 40);
+  const email = String(req.body?.email || '').trim().toLowerCase().slice(0, 120);
+  const currentPassword = String(req.body?.currentPassword || '');
+  if (name.length < 2) return res.status(400).json({ error: 'Имя должно содержать минимум 2 символа' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Введите корректную почту' });
+  const googleOnly = !user.passwordHash && String(user.provider || '').toLowerCase().includes('google');
+  if (googleOnly) {
+    if (email !== user.email) return res.status(403).json({ error: 'Для Google-аккаунта изменение почты требует отдельного подтверждения нового адреса. Имя можно изменить без смены почты.' });
+  } else if (!user.passwordHash || !(await verifyPassword(currentPassword, user.passwordHash))) {
+    return res.status(403).json({ error: 'Подтвердите текущий пароль для изменения профиля.' });
+  }
+  if (data.users.some((item) => item.id !== user.id && item.email === email)) return res.status(409).json({ error: 'Эта почта уже используется' });
+  user.name = name;
+  user.email = email;
+  user.authVersion = Number(user.authVersion || 0) + 1;
+  writeData(data);
+  publishLive('profile_updated', { user: publicUser(user) }, 'user', user.id);
+  res.json({ ok: true, user: publicUser(user), token: issueUserToken(user) });
+});
+
+app.post('/api/auth/password', requireUser, async (req, res) => {
+  const data = readData();
+  const user = data.users.find((item) => item.id === req.account.id);
+  if (!user) return res.status(404).json({ error: 'Аккаунт не найден' });
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+  if (user.passwordHash && !(await verifyPassword(currentPassword, user.passwordHash))) return res.status(403).json({ error: 'Текущий пароль не подходит.' });
+  if (newPassword.length < 8 || newPassword.length > 128) return res.status(400).json({ error: 'Новый пароль должен содержать от 8 до 128 символов' });
+  user.passwordHash = await hashPassword(newPassword);
+  user.authVersion = Number(user.authVersion || 0) + 1;
+  writeData(data);
+  res.json({ ok: true, token: issueUserToken(user) });
+});
+
+
 // Google Identity Services: verify the ID token and persist the account.
 app.post('/api/auth/google', async (req, res) => {
   if (!GOOGLE_CLIENT_ID) return res.status(503).json({ error: 'GOOGLE_CLIENT_ID is not configured on the server' });
@@ -440,32 +495,95 @@ app.post('/api/reviews/submit', (req, res) => {
   res.json({ ok: true, id: review.id });
 });
 
-// Admin login.
-app.post('/api/login', (req, res) => {
-  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server' });
+// Per-administrator login. The first successful legacy ADMIN_PASSWORD login bootstraps the OWNER account.
+app.post('/api/login', async (req, res) => {
   const ip = getClientIp(req);
   const now = Date.now();
   const entry = loginAttempts.get(ip);
   if (entry && now < entry.resetAt && entry.count >= MAX_ADMIN_ATTEMPTS) return res.status(429).json({ error: 'Too many attempts' });
   if (!entry || now >= entry.resetAt) loginAttempts.set(ip, { count: 0, resetAt: now + WINDOW_MS });
-  if (!safeEqualPassword(req.body?.password, ADMIN_PASSWORD)) {
+  const username = String(req.body?.username || 'owner').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const data = readData();
+  if (!data.admins.length && ADMIN_PASSWORD && username === 'owner' && safeEqualPassword(password, ADMIN_PASSWORD)) {
+    data.admins.push({
+      id: crypto.randomUUID(), username: 'owner', name: 'Владелец FROST BOOST',
+      tag: 'OWNER', role: 'owner', bio: 'Управляю проектом FROST BOOST',
+      picture: '', passwordHash: await hashPassword(password), createdAt: new Date().toISOString()
+    });
+    writeData(data);
+  }
+  const admin = data.admins.find((item) => item.username === username);
+  if (!admin || !(await verifyPassword(password, admin.passwordHash))) {
     loginAttempts.get(ip).count += 1;
-    return res.status(403).json({ error: 'Wrong password' });
+    return res.status(403).json({ error: 'Неверный логин или пароль администратора' });
   }
   loginAttempts.delete(ip);
   cleanupExpiredAdminTokens();
   const token = crypto.randomBytes(32).toString('hex');
   adminTokens.set(token, now);
-  const data = readData();
+  adminTokenProfiles.set(token, publicAdmin(admin));
   res.json({
-    token, settings: data.settings, reviews: data.reviews, orders: data.orders,
+    token, admin: publicAdmin(admin), settings: data.settings, reviews: data.reviews, orders: data.orders,
     users: data.users.map(publicUser), userCount: data.users.length
   });
 });
 
+// Public directory of administrators: no email, username, password hash or private settings.
+app.get('/api/admins', (req, res) => {
+  const admins = readData().admins.map(publicAdmin);
+  res.json({ admins });
+});
+app.get('/api/admins/:tag', (req, res) => {
+  const tag = String(req.params.tag || '').replace(/^#/, '').toUpperCase();
+  const admin = readData().admins.find((item) => String(item.tag).toUpperCase() === tag);
+  if (!admin) return res.status(404).json({ error: 'Профиль администратора не найден' });
+  res.json({ admin: publicAdmin(admin) });
+});
+
+// Owner-only management of individual administrator accounts.
+app.get('/api/admin/accounts', requireAdmin, (req, res) => {
+  if (req.adminProfile.role !== 'owner') return res.status(403).json({ error: 'Только владелец может управлять администраторами' });
+  res.json({ admins: readData().admins.map((a) => ({ ...publicAdmin(a), username: a.username })) });
+});
+app.post('/api/admin/accounts', requireAdmin, async (req, res) => {
+  if (req.adminProfile.role !== 'owner') return res.status(403).json({ error: 'Только владелец может создавать администраторов' });
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  const name = String(req.body?.name || '').trim().slice(0, 50);
+  const tag = String(req.body?.tag || '').trim().replace(/^#/, '').toUpperCase().slice(0, 20);
+  const role = String(req.body?.role || 'admin').toLowerCase() === 'moderator' ? 'moderator' : 'admin';
+  const password = String(req.body?.password || '');
+  const data = readData();
+  if (!/^[a-z0-9._-]{3,24}$/.test(username)) return res.status(400).json({ error: 'Логин: 3–24 символа, латиница и цифры' });
+  if (name.length < 2 || !/^[A-Z0-9_-]{2,20}$/.test(tag)) return res.status(400).json({ error: 'Проверьте имя и уникальный тег' });
+  if (password.length < 10 || password.length > 128) return res.status(400).json({ error: 'Пароль должен содержать от 10 до 128 символов' });
+  if (data.admins.some((a) => a.username === username || String(a.tag).toUpperCase() === tag)) return res.status(409).json({ error: 'Такой логин или тег уже существует' });
+  const admin = { id: crypto.randomUUID(), username, name, tag, role, bio: String(req.body?.bio || '').trim().slice(0, 180), picture: '', passwordHash: await hashPassword(password), createdAt: new Date().toISOString() };
+  data.admins.push(admin); writeData(data);
+  recordActivity('admin', `Создан профиль администратора #${tag}`);
+  publishLive('admins_updated', {}, 'all');
+  res.status(201).json({ ok: true, admin: publicAdmin(admin) });
+});
+app.patch('/api/admin/accounts/:id', requireAdmin, async (req, res) => {
+  if (req.adminProfile.role !== 'owner') return res.status(403).json({ error: 'Только владелец может управлять администраторами' });
+  const data = readData();
+  const admin = data.admins.find((a) => a.id === req.params.id);
+  if (!admin) return res.status(404).json({ error: 'Администратор не найден' });
+  if (req.body?.password) {
+    const password = String(req.body.password);
+    if (password.length < 10 || password.length > 128) return res.status(400).json({ error: 'Пароль должен содержать от 10 до 128 символов' });
+    admin.passwordHash = await hashPassword(password);
+    for (const [token, profile] of adminTokenProfiles.entries()) if (profile.id === admin.id) { adminTokens.delete(token); adminTokenProfiles.delete(token); }
+  }
+  if (typeof req.body?.bio === 'string') admin.bio = req.body.bio.trim().slice(0, 180);
+  if (typeof req.body?.name === 'string' && req.body.name.trim().length >= 2) admin.name = req.body.name.trim().slice(0, 50);
+  writeData(data); publishLive('admins_updated', {}, 'all');
+  res.json({ ok: true, admin: publicAdmin(admin) });
+});
+
 app.post('/api/logout', (req, res) => {
   const token = req.headers['x-admin-token'];
-  if (token) adminTokens.delete(token);
+  if (token) { adminTokens.delete(token); adminTokenProfiles.delete(token); }
   res.json({ ok: true });
 });
 
@@ -516,7 +634,7 @@ app.put('/api/settings', requireAdmin, (req, res) => {
 
 app.get('/api/admin/overview', requireAdmin, (req, res) => {
   const data = readData();
-  res.json({ users: data.users.map(publicUser), orders: data.orders, reviews: data.reviews, tickets: data.tickets, activity: data.activity.slice(0, 30), online: currentOnlineCount() });
+  res.json({ admin: req.adminProfile, users: data.users.map(publicUser), orders: data.orders, reviews: data.reviews, tickets: data.tickets, activity: data.activity.slice(0, 30), online: currentOnlineCount() });
 });
 
 app.get('/api/admin/users', requireAdmin, (req, res) => {
@@ -531,7 +649,7 @@ app.patch('/api/admin/users/:id/ban', requireAdmin, (req, res) => {
   const banned = Boolean(req.body?.banned);
   user.isBanned = banned;
   user.banReason = banned ? String(req.body?.reason || 'Нарушение правил').trim().slice(0, 200) : '';
-  user.bannedBy = banned ? 'Администрация FROST BOOST' : '';
+  user.bannedBy = banned ? (req.adminProfile?.name || 'Администрация FROST BOOST') : '';
   const hours = Math.max(0, Math.min(8760, Number(req.body?.durationHours) || 0));
   user.banUntil = banned && hours ? new Date(Date.now() + hours * 3600000).toISOString() : null;
   user.bannedAt = banned ? new Date().toISOString() : null;

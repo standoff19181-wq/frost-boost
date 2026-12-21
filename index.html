@@ -1190,6 +1190,15 @@
     .account-profile-name { color:#fff; font-weight:750; font-size:15px; overflow-wrap:anywhere; }
     .account-profile-email { color:var(--text-tertiary); font-size:12px; margin-top:3px; overflow-wrap:anywhere; }
     .account-profile-meta { font-size:12px; color:var(--text-secondary); line-height:1.55; margin:14px 2px; }
+
+    .profile-bottom-btn{position:fixed;z-index:90;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:9px;padding:12px 22px;border:1px solid rgba(130,210,255,.42);border-radius:999px;color:#f4fbff;background:linear-gradient(135deg,rgba(14,45,75,.88),rgba(9,22,40,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 28px rgba(0,0,0,.38),0 0 22px rgba(45,160,255,.13);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-weight:750;cursor:pointer;white-space:nowrap}
+    .profile-bottom-btn.visible{display:flex}.profile-bottom-btn .profile-btn-dot{width:8px;height:8px;border-radius:50%;background:#64d2ff;box-shadow:0 0 12px #64d2ff}
+    .profile-email-row{display:flex;align-items:center;gap:9px;margin-top:5px}.profile-email-hidden{filter:blur(6px);user-select:none}.profile-eye-btn{border:1px solid rgba(100,210,255,.22);border-radius:10px;background:rgba(255,255,255,.07);color:#bfeaff;padding:5px 8px;cursor:pointer}
+    .profile-settings-card,.public-admin-card{margin-top:12px;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:rgba(255,255,255,.045)}
+    .profile-settings-card h3,.public-admin-card h3{margin:0 0 10px;color:#fff;font-size:13px}.profile-form-grid{display:grid;grid-template-columns:1fr;gap:8px}.profile-form-grid input{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:11px 12px;color:#fff;background:rgba(255,255,255,.07)}
+    .admin-public-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;color:#e7caff;background:rgba(155,90,255,.17);border:1px solid rgba(190,130,255,.35);font-size:11px;font-weight:800;letter-spacing:.04em}
+    .public-admin-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:13px;background:rgba(255,255,255,.045);margin-top:8px}.public-admin-item .admin-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:#e8caff;background:rgba(155,90,255,.2);border:1px solid rgba(190,130,255,.35);font-weight:900}.public-admin-item button{margin-left:auto}
+
     .system-screen { position:fixed; inset:0; z-index:105; display:none; align-items:center; justify-content:center; padding:22px;
       background:radial-gradient(ellipse at 50% 0%, rgba(30,105,180,.24), transparent 55%), rgba(5,10,19,.97);
       backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); }
@@ -1280,16 +1289,23 @@
         <p class="auth-hint" id="accountAuthHint">Войдите, чтобы использовать личный кабинет FROST BOOST.</p>
         <div class="auth-divider">или</div>
         <div id="googleBtnContainer"></div>
+        <button type="button" class="filter-pill" id="openPublicAdminsFromAuth" style="width:100%;margin-top:12px;">♛ Публичные профили администрации</button>
       </div>
       <div id="accountProfilePanel" style="display:none;">
-        <div class="account-profile-card"><img id="accountProfileAvatar" alt="" style="display:none;" /><span class="acc-avatar" id="accountProfileFallback">F</span><div style="min-width:0;"><div class="account-profile-name" id="accountProfileName"></div><div class="account-profile-email" id="accountProfileEmail"></div></div></div>
+        <div class="account-profile-card"><img id="accountProfileAvatar" alt="" style="display:none;" /><span class="acc-avatar" id="accountProfileFallback">F</span><div style="min-width:0;flex:1;"><div class="account-profile-name" id="accountProfileName"></div><div class="profile-email-row"><span class="account-profile-email profile-email-hidden" id="accountProfileEmail"></span><button type="button" class="profile-eye-btn" id="profileEmailEye" aria-label="Показать почту">◉̸</button></div><div id="accountAdminTag" style="margin-top:8px;"></div></div></div>
         <div class="account-profile-meta" id="accountProfileMeta"></div>
+        <div class="profile-settings-card"><h3>Настройки аккаунта</h3><div class="profile-form-grid"><input id="profileNameInput" maxlength="40" placeholder="Имя профиля"><input id="profileEmailInput" type="email" maxlength="120" placeholder="Новая почта"><input id="profileCurrentPassword" type="password" placeholder="Текущий пароль для подтверждения"></div><button type="button" class="pill-btn pill-secondary" id="saveProfileBtn" style="margin-top:9px;">Сохранить имя и почту</button><p class="auth-hint">Изменение почты требует подтверждения текущим паролем. Для Google-аккаунта можно изменить имя; смена почты требует подтверждения нового адреса.</p></div>
+        <div class="profile-settings-card"><h3>Изменить пароль</h3><div class="profile-form-grid"><input id="profileOldPassword" type="password" placeholder="Текущий пароль"><input id="profileNewPassword" type="password" placeholder="Новый пароль (от 8 символов)"></div><button type="button" class="pill-btn pill-secondary" id="savePasswordBtn" style="margin-top:9px;">Обновить пароль</button></div>
+        <div class="public-admin-card"><h3>Администрация FROST BOOST</h3><div id="publicAdminsList"><small>Загрузка профилей администрации…</small></div></div>
         <div class="ticket-box" id="userSupportTickets"><strong style="color:#fff;font-size:14px;">Поддержка · Мои тикеты</strong><small style="color:var(--text-secondary);line-height:1.5;">Создай обращение — администрация ответит здесь. Ответы появляются автоматически, без перезагрузки.</small><input class="order-input" id="ticketSubject" maxlength="100" placeholder="Тема обращения"/><textarea class="adm-textarea" id="ticketMessage" maxlength="2000" placeholder="Опиши проблему или задай вопрос..."></textarea><button type="button" class="pill-btn pill-primary" id="ticketCreateBtn">＋ Создать тикет</button><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;"><strong style="font-size:12px;color:#fff;">История обращений</strong><button type="button" class="filter-pill" id="myTicketsRefreshBtn">Обновить</button></div><div id="myTicketsList"><small>Загрузка обращений…</small></div></div>
         <button type="button" class="pill-btn pill-secondary" id="accountProfileLogout" style="width:100%;">Выйти из аккаунта</button>
       </div>
     </div>
   </div>
 
+  <button type="button" class="profile-bottom-btn" id="profileBottomBtn"><span class="profile-btn-dot"></span><span>Профиль</span></button>
+
+  <div class="account-modal-backdrop" id="publicAdminModal" role="dialog" aria-modal="true" aria-label="Профиль администратора"><div class="account-modal"><div class="account-modal-head"><strong>Профиль администрации</strong><button type="button" class="account-close" id="publicAdminClose">✕</button></div><div id="publicAdminDetails"></div></div></div>
   <div class="system-screen" id="siteMaintenanceScreen" aria-live="polite">
     <div class="system-screen-card"><div class="system-screen-mark">✦</div><div class="system-screen-brand">FROST BOOST</div><h2 id="maintenanceScreenTitle">Техническое обслуживание</h2><p id="maintenanceScreenMessage">Сайт временно обновляется. Скоро вернёмся.</p><div class="system-screen-actions"><a class="system-screen-link primary" id="maintenanceTelegramLink" href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">Наш Telegram</a><a class="system-screen-link" href="#owner">Вход администратора</a></div></div>
   </div>
@@ -1997,14 +2013,24 @@
         <p class="sheet-desc">Закрытый вход только для владельца. Обычные посетители эту панель не видят.</p>
 
         <div id="adminLockBox" class="glass-tile" style="padding:20px;">
-          <label class="admin-label" for="adminPinInput">Введите пароль администратора</label>
+          <label class="admin-label" for="adminUsernameInput">Логин и личный пароль администратора</label>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <input type="password" class="order-input" id="adminPinInput" placeholder="Пароль" style="max-width:220px;" />
+            <input type="text" class="order-input" id="adminUsernameInput" placeholder="Логин (например owner)" value="owner" autocomplete="username" style="max-width:220px;" />
+            <input type="password" class="order-input" id="adminPinInput" placeholder="Личный пароль" autocomplete="current-password" style="max-width:220px;" />
             <button type="button" class="pill-btn pill-primary" id="adminUnlockBtn" style="flex:0 0 auto; padding:10px 22px;">Войти</button>
           </div>
         </div>
 
         <div id="adminContent" style="display:none;">
+          <div class="section" id="admAccountsSection" style="display:none;">
+            <div class="section-title">Администраторы FROST BOOST</div>
+            <div class="glass-tile" style="padding:14px;">
+              <div class="profile-form-grid"><input id="newAdminUsername" placeholder="Логин администратора" maxlength="24"><input id="newAdminName" placeholder="Отображаемое имя" maxlength="50"><input id="newAdminTag" placeholder="Уникальный тег, например MOD_01" maxlength="20"><input id="newAdminPassword" type="password" placeholder="Личный пароль (минимум 10 символов)" maxlength="128"><input id="newAdminBio" placeholder="Публичное описание (необязательно)" maxlength="180"></div>
+              <button type="button" class="pill-btn pill-primary" id="createAdminAccountBtn" style="margin-top:10px;">＋ Создать администратора</button>
+              <div id="adminAccountsList" style="margin-top:10px;"></div>
+            </div>
+          </div>
+          <div id="adminIdentityCard" class="glass-tile" style="display:flex;align-items:center;gap:12px;padding:13px;margin-bottom:12px;border-color:rgba(190,130,255,.32);background:linear-gradient(120deg,rgba(93,48,150,.18),rgba(12,28,50,.5));"><span class="admin-avatar" style="width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:rgba(155,90,255,.22);color:#e8caff;font-size:20px;">♛</span><div><b id="adminIdentityName" style="color:#fff;display:block;">Администратор</b><span id="adminIdentityTag" class="admin-public-badge">#ADMIN</span></div></div>
           <div id="admLivePresence" class="server-status" style="margin:0 0 12px 2px;"><span class="server-dot online"></span><span>LIVE · Подключение…</span></div>
           <div class="section" id="admActivitySection">
             <div class="section-title">Последние события</div>
@@ -2273,6 +2299,7 @@
           toEl.classList.add('active');
           stage.classList.toggle('home-mode', target === 'home');
           dock.classList.toggle('visible', target !== 'home');
+          const profileBottom=document.getElementById('profileBottomBtn'); if(profileBottom) profileBottom.style.bottom = target === 'home' ? 'calc(18px + env(safe-area-inset-bottom))' : 'calc(82px + env(safe-area-inset-bottom))';
           dockBtns.forEach((b) => b.classList.toggle('active', b.dataset.nav === target));
           window.scrollTo({ top: 0, behavior: 'smooth' });
           requestAnimationFrame(() => requestAnimationFrame(() => toEl.classList.add('visible')));
@@ -2724,6 +2751,8 @@
       let savedOrders = [];
       let registeredUsers = [];
       let adminToken = sessionStorage.getItem('frost_admin_token') || '';
+      let currentAdminProfile = null;
+      let profileEmailRevealed = false;
       let serverOnline = false;
       let liveEventSource = null;
       let liveRole = '';
@@ -2965,7 +2994,7 @@
         document.getElementById('accountAuthPanel').style.display = profile && googleUser ? 'none' : 'block';
         document.getElementById('accountProfilePanel').style.display = profile && googleUser ? 'block' : 'none';
         document.getElementById('accountModalTitle').textContent = profile && googleUser ? 'Личный кабинет' : 'Аккаунт FROST BOOST';
-        if (googleUser) updateProfilePanel();
+        if (googleUser) { updateProfilePanel(); profileEmailRevealed=false; const e=document.getElementById('accountProfileEmail'); if(e)e.classList.add('profile-email-hidden'); const eye=document.getElementById('profileEmailEye'); if(eye)eye.textContent='◉̸'; }
       }
 
       function closeAccountModal() {
@@ -2994,6 +3023,8 @@
         const fallback = document.getElementById('accountProfileFallback');
         document.getElementById('accountProfileName').textContent = name;
         document.getElementById('accountProfileEmail').textContent = email;
+        document.getElementById('profileNameInput').value = name;
+        document.getElementById('profileEmailInput').value = email;
         const date = googleUser.createdAt ? new Date(googleUser.createdAt) : null;
         const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' }) : 'не указана';
         document.getElementById('accountProfileMeta').textContent = 'Дата регистрации: ' + dateText + '\nСпособ входа: ' + (String(googleUser.provider || '').includes('Google') ? 'Google' : 'Почта и пароль');
@@ -3009,6 +3040,8 @@
         const avatarEl = document.getElementById('googleUserAvatar');
         const revBadge = document.getElementById('reviewUserBadge');
         const revName = document.getElementById('pubRevName');
+        const profileBottom = document.getElementById('profileBottomBtn');
+        if (profileBottom) profileBottom.classList.add('visible');
         if (googleUser) {
           if (btnWrap) btnWrap.style.display = 'none';
           if (pill) pill.style.display = 'flex';
@@ -3240,7 +3273,7 @@
       }
 
       document.getElementById('accountOpenBtn').addEventListener('click', () => { setAuthMode('login'); openAccountModal(false); });
-      document.getElementById('accountProfileBtn').addEventListener('click', () => { openAccountModal(true); loadMyTickets(); });
+      document.getElementById('accountProfileBtn').addEventListener('click', () => { openAccountModal(true); loadMyTickets(); loadPublicAdmins(); });
       document.getElementById('accountCloseBtn').addEventListener('click', closeAccountModal);
       document.getElementById('accountModal').addEventListener('click', (event) => { if (event.target.id === 'accountModal') closeAccountModal(); });
       document.getElementById('accountTabLogin').addEventListener('click', () => setAuthMode('login'));
@@ -3346,6 +3379,32 @@
       document.getElementById('admAnnouncementSend').addEventListener('click', async()=>{ const text=document.getElementById('admAnnouncementText').value.trim(); if(!text)return showToast('Введите текст объявления'); const r=await fetch('/api/admin/announcements',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify({text})}); if(r.ok){document.getElementById('admAnnouncementText').value='';showToast('Объявление опубликовано для всех');loadAdminAnnouncements();}else showToast('Не удалось опубликовать'); });
       async function loadAdminAnnouncements(){const box=document.getElementById('admAnnouncementsList');if(!box||!adminToken)return;try{const r=await fetch('/api/state');const d=await r.json();box.innerHTML=(d.announcements||[]).map(a=>`<div class="ticket-card">${escHtml(a.text)} <button class="filter-pill" data-announcement-id="${escHtml(a.id)}">Удалить</button></div>`).join('')||'<small>Активных объявлений нет.</small>';}catch(e){}}
       document.getElementById('admAnnouncementsList').addEventListener('click',async e=>{const b=e.target.closest('[data-announcement-id]');if(!b)return;const r=await fetch(`/api/admin/announcements/${encodeURIComponent(b.dataset.announcementId)}`,{method:'DELETE',headers:{'x-admin-token':adminToken}});if(r.ok)loadAdminAnnouncements();});
+      document.getElementById('openPublicAdminsFromAuth').addEventListener('click', async()=>{try{const r=await fetch('/api/admins');const d=await r.json();document.getElementById('publicAdminDetails').innerHTML='<h3 style="color:#fff;margin:0 0 10px;">Команда FROST BOOST</h3>'+(d.admins||[]).map(a=>`<div class="public-admin-item"><span class="admin-avatar">♛</span><div><b style="color:#fff;display:block;">${escHtml(a.name)}</b><span class="admin-public-badge">#${escHtml(a.tag)} · ${a.role==='owner'?'Владелец':a.role==='moderator'?'Модератор':'Администратор'}</span><small style="display:block;color:var(--text-secondary);margin-top:4px;">${escHtml(a.bio||'Администрация FROST BOOST')}</small></div></div>`).join('')||'<small>Публичных профилей пока нет.</small>';}catch(e){document.getElementById('publicAdminDetails').textContent='Не удалось загрузить профили.';}document.getElementById('publicAdminModal').style.display='flex';});
+      document.getElementById('profileBottomBtn').addEventListener('click', () => { openAccountModal(Boolean(googleUser)); if(googleUser) loadMyTickets(); loadPublicAdmins(); });
+      document.getElementById('profileEmailEye').addEventListener('click', () => {
+        profileEmailRevealed = !profileEmailRevealed;
+        const email = document.getElementById('accountProfileEmail');
+        email.classList.toggle('profile-email-hidden', !profileEmailRevealed);
+        document.getElementById('profileEmailEye').textContent = profileEmailRevealed ? '◉' : '◉̸';
+        document.getElementById('profileEmailEye').setAttribute('aria-label', profileEmailRevealed ? 'Скрыть почту' : 'Показать почту');
+      });
+      document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+        const name=document.getElementById('profileNameInput').value.trim(), email=document.getElementById('profileEmailInput').value.trim(), currentPassword=document.getElementById('profileCurrentPassword').value;
+        try { const r=await fetch('/api/auth/profile',{method:'PATCH',headers:{'Content-Type':'application/json','x-user-token':googleUserToken},body:JSON.stringify({name,email,currentPassword})}); const d=await r.json().catch(()=>({})); if(!r.ok){showToast(d.error||'Не удалось сохранить профиль');return;} googleUser=d.user;googleUserToken=d.token;localStorage.setItem('frost_user_token',googleUserToken);document.getElementById('profileCurrentPassword').value='';updateGoogleUI();startLiveEvents('user');showToast('Профиль обновлён'); }
+        catch(e){showToast('Ошибка соединения');}
+      });
+      document.getElementById('savePasswordBtn').addEventListener('click', async () => {
+        const currentPassword=document.getElementById('profileOldPassword').value,newPassword=document.getElementById('profileNewPassword').value;
+        try { const r=await fetch('/api/auth/password',{method:'POST',headers:{'Content-Type':'application/json','x-user-token':googleUserToken},body:JSON.stringify({currentPassword,newPassword})});const d=await r.json().catch(()=>({}));if(!r.ok){showToast(d.error||'Не удалось изменить пароль');return;}googleUserToken=d.token;localStorage.setItem('frost_user_token',googleUserToken);startLiveEvents('user');document.getElementById('profileOldPassword').value='';document.getElementById('profileNewPassword').value='';showToast('Пароль изменён'); }
+        catch(e){showToast('Ошибка соединения');}
+      });
+      async function loadPublicAdmins(){const box=document.getElementById('publicAdminsList');if(!box)return;try{const r=await fetch('/api/admins');const d=await r.json();box.innerHTML=(d.admins||[]).map(a=>`<div class="public-admin-item"><span class="admin-avatar">♛</span><div style="min-width:0;"><b style="display:block;color:#fff;font-size:12px;">${escHtml(a.name)}</b><span class="admin-public-badge">#${escHtml(a.tag)} · ${a.role==='owner'?'Владелец':a.role==='moderator'?'Модератор':'Администратор'}</span></div><button type="button" class="filter-pill" data-public-admin="${escHtml(a.tag)}">Профиль</button></div>`).join('')||'<small>Публичных профилей пока нет.</small>';}catch(e){box.innerHTML='<small>Не удалось загрузить администрацию.</small>';}}
+      document.getElementById('publicAdminsList').addEventListener('click', async e=>{const b=e.target.closest('[data-public-admin]');if(!b)return;try{const r=await fetch('/api/admins/'+encodeURIComponent(b.dataset.publicAdmin));const d=await r.json();if(!r.ok)return showToast('Профиль не найден');const a=d.admin;document.getElementById('publicAdminDetails').innerHTML=`<div class="account-profile-card" style="border-color:rgba(190,130,255,.4);"><span class="acc-avatar" style="background:rgba(155,90,255,.22);color:#e7caff;">♛</span><div><div class="account-profile-name">${escHtml(a.name)}</div><span class="admin-public-badge">#${escHtml(a.tag)} · ${a.role==='owner'?'Владелец':a.role==='moderator'?'Модератор':'Администратор'}</span></div></div><p class="account-profile-meta">${escHtml(a.bio||'Администратор FROST BOOST')}<br>В команде с: ${a.createdAt?new Date(a.createdAt).toLocaleDateString('ru-RU'):'—'}</p>`;document.getElementById('publicAdminModal').style.display='flex';}catch(e){showToast('Ошибка загрузки профиля');}});
+      document.getElementById('publicAdminClose').addEventListener('click',()=>document.getElementById('publicAdminModal').style.display='none');
+      document.getElementById('publicAdminModal').addEventListener('click',e=>{if(e.target.id==='publicAdminModal')e.currentTarget.style.display='none';});
+      async function loadAdminAccounts(){const box=document.getElementById('adminAccountsList');if(!box||!adminToken)return;try{const r=await fetch('/api/admin/accounts',{headers:{'x-admin-token':adminToken}});const d=await r.json();if(!r.ok)return;box.innerHTML=(d.admins||[]).map(a=>`<div class="public-admin-item"><span class="admin-avatar">♛</span><div><b style="color:#fff;font-size:12px;">${escHtml(a.name)}</b><small style="display:block;color:var(--text-secondary);">${escHtml(a.username)} · #${escHtml(a.tag)} · ${escHtml(a.role)}</small></div></div>`).join('')||'<small>Администраторов пока нет.</small>';}catch(e){}}
+      document.getElementById('createAdminAccountBtn').addEventListener('click',async()=>{const body={username:document.getElementById('newAdminUsername').value,name:document.getElementById('newAdminName').value,tag:document.getElementById('newAdminTag').value,password:document.getElementById('newAdminPassword').value,bio:document.getElementById('newAdminBio').value};try{const r=await fetch('/api/admin/accounts',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok){showToast(d.error||'Не удалось создать администратора');return;}['newAdminUsername','newAdminName','newAdminTag','newAdminPassword','newAdminBio'].forEach(id=>document.getElementById(id).value='');showToast('Создан отдельный аккаунт администратора');loadAdminAccounts();}catch(e){showToast('Ошибка соединения');}});
+
       document.getElementById('ticketCreateBtn').addEventListener('click', async()=>{
         if(!googleUserToken){showToast('Сначала войдите в аккаунт');return;}
         const subject=document.getElementById('ticketSubject').value.trim(),message=document.getElementById('ticketMessage').value.trim();
@@ -3517,6 +3576,12 @@
           if (adminToken) {
             const check = await fetch('/api/admin/overview', { headers: { 'x-admin-token': adminToken } });
             if (check.ok) {
+              const overviewData = await check.json().catch(() => ({}));
+              currentAdminProfile = overviewData.admin || currentAdminProfile;
+              document.getElementById('adminIdentityName').textContent = currentAdminProfile?.name || 'Администратор';
+              document.getElementById('adminIdentityTag').textContent = '#' + (currentAdminProfile?.tag || 'ADMIN') + ' · ' + (currentAdminProfile?.role || 'admin').toUpperCase();
+              document.getElementById('admAccountsSection').style.display = currentAdminProfile?.role === 'owner' ? 'block' : 'none';
+              if (currentAdminProfile?.role === 'owner') loadAdminAccounts();
               document.getElementById('adminLockBox').style.display = 'none';
               document.getElementById('adminContent').style.display = 'block';
               document.getElementById('adminQuickToggle').style.display = 'block';
@@ -3543,8 +3608,9 @@
       window.addEventListener('hashchange', checkSecretAdminRoute);
 
       async function tryAdminLogin() {
+        const username = document.getElementById('adminUsernameInput').value.trim().toLowerCase();
         const pin = document.getElementById('adminPinInput').value.trim();
-        if (!pin) { showToast('Введите пароль'); return; }
+        if (!username || !pin) { showToast('Введите пароль'); return; }
         if (!serverOnline) {
           showToast('Вход работает только на запущенном сервере Render');
           return;
@@ -3553,7 +3619,7 @@
           const res = await fetch('/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: pin }),
+            body: JSON.stringify({ username, password: pin }),
           });
           if (res.status === 429) {
             showToast('Слишком много попыток. Подождите 15 минут');
@@ -3566,6 +3632,9 @@
           if (!res.ok) { showToast('Неверный пароль'); return; }
           const data = await res.json();
           adminToken = data.token;
+          currentAdminProfile = data.admin || null;
+          document.getElementById('adminIdentityName').textContent = currentAdminProfile?.name || 'Администратор';
+          document.getElementById('adminIdentityTag').textContent = '#' + (currentAdminProfile?.tag || 'ADMIN') + ' · ' + (currentAdminProfile?.role || 'admin').toUpperCase();
           sessionStorage.setItem('frost_admin_token', adminToken);
           if (Array.isArray(data.orders)) savedOrders = data.orders;
           if (Array.isArray(data.reviews)) reviews = data.reviews;
@@ -3574,6 +3643,8 @@
           document.getElementById('adminLockBox').style.display = 'none';
           document.getElementById('adminContent').style.display = 'block';
           document.getElementById('adminPinInput').value = '';
+          document.getElementById('admAccountsSection').style.display = currentAdminProfile?.role === 'owner' ? 'block' : 'none';
+          if (currentAdminProfile?.role === 'owner') loadAdminAccounts();
           applySettings();
           renderPublicReviews();
           renderAdminPanel();
@@ -3588,7 +3659,9 @@
       }
 
       document.getElementById('adminQuickToggle').addEventListener('click', () => { if (!adminToken) return; location.hash = '#owner'; switchView('admin'); });
+      document.getElementById('adminIdentityCard').addEventListener('click', async()=>{if(!currentAdminProfile?.tag)return;try{const r=await fetch('/api/admins/'+encodeURIComponent(currentAdminProfile.tag));const d=await r.json();if(!r.ok)return;const a=d.admin;document.getElementById('publicAdminDetails').innerHTML=`<div class="account-profile-card" style="border-color:rgba(190,130,255,.4);"><span class="acc-avatar" style="background:rgba(155,90,255,.22);color:#e7caff;">♛</span><div><div class="account-profile-name">${escHtml(a.name)}</div><span class="admin-public-badge">#${escHtml(a.tag)} · ${a.role==='owner'?'Владелец':a.role==='moderator'?'Модератор':'Администратор'}</span></div></div><p class="account-profile-meta">${escHtml(a.bio||'Администратор FROST BOOST')}<br>В команде с: ${a.createdAt?new Date(a.createdAt).toLocaleDateString('ru-RU'):'—'}</p>`;document.getElementById('publicAdminModal').style.display='flex';}catch(e){showToast('Не удалось открыть профиль');}});
       document.getElementById('adminUnlockBtn').addEventListener('click', tryAdminLogin);
+      document.getElementById('adminUsernameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryAdminLogin(); });
       document.getElementById('adminPinInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') tryAdminLogin();
       });
@@ -3600,6 +3673,7 @@
           } catch (e) {}
         }
         adminToken = '';
+        currentAdminProfile = null;
         sessionStorage.removeItem('frost_admin_token');
         sessionStorage.removeItem('frost_admin_entry');
         if (liveRole === 'admin') startLiveEvents('visitor');
