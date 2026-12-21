@@ -1217,6 +1217,15 @@
     .user-source-tag { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; font-size:10px; color:#b9dfff; background:rgba(10,132,255,.12); border:1px solid rgba(10,132,255,.22); }
     .user-admin-action { border:1px solid rgba(255,255,255,.15); border-radius:999px; padding:8px 13px; color:#fff; background:rgba(255,255,255,.08); font-size:11px; font-weight:700; cursor:pointer; }
     .user-admin-action.ban { color:#ffb7b7; border-color:rgba(255,90,90,.25); background:rgba(255,80,80,.09); }
+
+    .admin-quick-toggle{position:fixed;right:16px;bottom:18px;z-index:90;display:none;border:1px solid rgba(125,190,255,.35);border-radius:999px;padding:11px 16px;background:rgba(12,22,38,.88);backdrop-filter:blur(18px);color:#fff;font-weight:800;box-shadow:0 10px 35px rgba(0,0,0,.35);cursor:pointer}
+    .ticket-box,.announcement-box{padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:9px;margin-top:12px}
+    .ticket-card{padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.035);margin:8px 0}
+    .ticket-message{padding:9px 11px;border-radius:11px;background:rgba(90,150,220,.1);margin:6px 0;font-size:12px;white-space:pre-wrap}
+    .ticket-message.admin{background:rgba(80,190,150,.1)}
+    .ban-controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+    .ban-controls select{max-width:170px}
+
     .maintenance-setting-box { padding:16px; border-radius:18px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.045); display:flex; flex-direction:column; gap:12px; }
     .maintenance-switch-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.07); }
     .maintenance-switch-row:last-child { border-bottom:0; }
@@ -1254,6 +1263,7 @@
     </div>
   </div>
 
+  <button type="button" class="admin-quick-toggle" id="adminQuickToggle">✦ Админ-панель</button>
   <div class="account-modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-label="Аккаунт FROST BOOST">
     <div class="account-modal">
       <div class="account-modal-head"><strong id="accountModalTitle">Аккаунт FROST BOOST</strong><button type="button" class="account-close" id="accountCloseBtn" aria-label="Закрыть">✕</button></div>
@@ -1274,6 +1284,7 @@
       <div id="accountProfilePanel" style="display:none;">
         <div class="account-profile-card"><img id="accountProfileAvatar" alt="" style="display:none;" /><span class="acc-avatar" id="accountProfileFallback">F</span><div style="min-width:0;"><div class="account-profile-name" id="accountProfileName"></div><div class="account-profile-email" id="accountProfileEmail"></div></div></div>
         <div class="account-profile-meta" id="accountProfileMeta"></div>
+        <div class="ticket-box"><strong style="color:#fff;font-size:13px;">Поддержка FROST BOOST</strong><input class="order-input" id="ticketSubject" maxlength="100" placeholder="Тема обращения"/><textarea class="adm-textarea" id="ticketMessage" maxlength="2000" placeholder="Опиши проблему или задай вопрос..."></textarea><button type="button" class="pill-btn pill-primary" id="ticketCreateBtn">Создать тикет</button><div id="myTicketsList"></div></div>
         <button type="button" class="pill-btn pill-secondary" id="accountProfileLogout" style="width:100%;">Выйти из аккаунта</button>
       </div>
     </div>
@@ -1290,6 +1301,7 @@
     <section id="view-home" class="view active visible" aria-label="Главная">
       <div class="home-wrap">
         <h1 class="brand-title">FROST BOOST</h1>
+        <div id="publicAnnouncements" style="display:none;max-width:520px;margin:0 auto 14px;"></div>
         <p class="brand-subtitle">Буст режима «Союзники» • <strong>lunatik</strong> &amp; <strong>reallsky</strong></p>
 
         <nav class="btn-stack" aria-label="Основное меню">
@@ -2049,8 +2061,18 @@
             <div class="section-title"><span>Пользователи</span><span class="user-state-tag" id="admUserCount">0 аккаунтов</span></div>
             <div class="glass-tile" style="padding:14px; display:flex; flex-direction:column; gap:12px;">
               <input type="search" class="order-input" id="admUsersSearch" placeholder="Поиск по имени или почте..." autocomplete="off" />
+              <button type="button" class="filter-pill" id="admUsersToggle">Скрыть список пользователей</button>
               <div class="admin-users-list" id="admUsersList"><div class="auth-hint">Список зарегистрированных пользователей появится после загрузки данных сервера.</div></div>
             </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Объявления для пользователей</div>
+            <div class="announcement-box"><textarea class="adm-textarea" id="admAnnouncementText" maxlength="500" placeholder="Сообщение от администрации для всех посетителей..."></textarea><button type="button" class="pill-btn pill-primary" id="admAnnouncementSend">Опубликовать объявление</button><div id="admAnnouncementsList"></div></div>
+          </div>
+          <div class="section">
+            <div class="section-title">Тикеты поддержки <span class="user-state-tag" id="admTicketCount">0</span></div>
+            <div id="admTicketsList" class="admin-users-list"><div class="auth-hint">Тикеты пользователей появятся здесь.</div></div>
           </div>
 
           <div class="section">
@@ -2147,6 +2169,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
+      // A transparent, persistent browser-generated device token is used for account/device bans.
+      // It is not a hardware fingerprint; clearing browser storage or switching browsers can change it.
+      (function(){ try { let id=localStorage.getItem('frost_device_id'); if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2));localStorage.setItem('frost_device_id',id);} const originalFetch=window.fetch.bind(window); window.fetch=(input,init={})=>{const url=typeof input==='string'?input:(input&&input.url)||''; if(url.startsWith('/api/')){const headers=new Headers(init.headers||(input instanceof Request?input.headers:undefined));headers.set('x-device-id',id);init={...init,headers};}return originalFetch(input,init);}; } catch(e){} })();
+    
     (() => {
       // --- State ---
       const state = {
@@ -2729,6 +2755,7 @@
             renderPublicReviews();
             applyMaintenanceUI();
             if (data.googleClientId) initRealGoogleAuth(data.googleClientId);
+            const noticeBox=document.getElementById('publicAnnouncements'); if(noticeBox && data.announcements?.length){noticeBox.style.display='block';noticeBox.innerHTML=data.announcements.map(a=>`<div class="ticket-card">✦ ${escHtml(a.text)}</div>`).join('');}
             await restoreUserSession();
             return;
           }
@@ -3001,8 +3028,10 @@
       }
 
       function showBlockedScreen(data) {
-        const reason = data && data.reason ? '\nПричина: ' + data.reason : '';
-        document.getElementById('blockedScreenMessage').textContent = 'Доступ к аккаунту ограничен администрацией FROST BOOST.' + reason + '\nДля уточнения обратитесь в поддержку.';
+        const reason = data && data.reason ? '\nПричина: ' + data.reason : (data && data.deviceBanned ? '\nПричина: это устройство заблокировано администрацией.' : '');
+        const by = data && data.bannedBy ? '\nКто заблокировал: ' + data.bannedBy : '';
+        const until = data && data.banUntil ? '\nБлокировка до: ' + new Date(data.banUntil).toLocaleString('ru-RU') : '\nСрок: бессрочно';
+        document.getElementById('blockedScreenMessage').textContent = 'Доступ к аккаунту ограничен администрацией FROST BOOST.' + reason + by + until + '\nДля уточнения обратитесь в поддержку.';
         closeAccountModal();
         document.getElementById('siteBlockScreen').style.display = 'flex';
       }
@@ -3052,7 +3081,7 @@
       }
 
       document.getElementById('accountOpenBtn').addEventListener('click', () => { setAuthMode('login'); openAccountModal(false); });
-      document.getElementById('accountProfileBtn').addEventListener('click', () => openAccountModal(true));
+      document.getElementById('accountProfileBtn').addEventListener('click', () => { openAccountModal(true); loadMyTickets(); });
       document.getElementById('accountCloseBtn').addEventListener('click', closeAccountModal);
       document.getElementById('accountModal').addEventListener('click', (event) => { if (event.target.id === 'accountModal') closeAccountModal(); });
       document.getElementById('accountTabLogin').addEventListener('click', () => setAuthMode('login'));
@@ -3112,25 +3141,31 @@
           const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('ru-RU', { day:'2-digit', month:'long', year:'numeric' }) : 'Дата неизвестна';
           const provider = String(user.provider || 'password').includes('Google') ? 'Google' : 'Почта и пароль';
           const banned = Boolean(user.isBanned);
-          return `<article class="user-admin-card"><div class="user-admin-main"><div class="user-admin-name-row"><span class="user-admin-name">${escHtml(user.name || 'Без имени')}</span><span class="user-state-tag ${banned ? 'banned' : ''}">${banned ? 'Заблокирован' : 'Активен'}</span><span class="user-source-tag">${provider}</span></div><div class="user-admin-email">${escHtml(user.email || 'Без почты')}</div><div class="user-admin-meta">Зарегистрирован: ${escHtml(dateText)}</div>${banned && user.banReason ? `<div class="user-admin-reason">Причина: ${escHtml(user.banReason)}</div>` : ''}</div><button type="button" class="user-admin-action ${banned ? '' : 'ban'}" data-user-id="${escHtml(user.id)}" data-user-ban="${banned ? 'false' : 'true'}">${banned ? 'Разблокировать' : 'Заблокировать'}</button></article>`;
+          return `<article class="user-admin-card"><div class="user-admin-main"><div class="user-admin-name-row"><span class="user-admin-name">${escHtml(user.name || 'Без имени')}</span><span class="user-state-tag ${banned ? 'banned' : ''}">${banned ? 'Заблокирован' : 'Активен'}</span><span class="user-source-tag">${provider}</span></div><div class="user-admin-email">${escHtml(user.email || 'Без почты')}</div><div class="user-admin-meta">Зарегистрирован: ${escHtml(dateText)}</div>${banned ? `<div class="user-admin-reason">Причина: ${escHtml(user.banReason || 'Не указана')}<br>Кто заблокировал: ${escHtml(user.bannedBy || 'Администрация FROST BOOST')}<br>До: ${user.banUntil ? escHtml(new Date(user.banUntil).toLocaleString('ru-RU')) : 'Бессрочно'}${user.deviceBanned ? '<br>Также заблокировано устройство' : ''}</div>` : ''}<div class="ban-controls"><select class="order-input" id="banDuration-${escHtml(user.id)}"><option value="0">Навсегда</option><option value="1">1 час</option><option value="24">1 день</option><option value="168">7 дней</option><option value="720">30 дней</option><option value="custom">Свой срок</option></select><label style="font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:5px;"><input type="checkbox" id="banDevice-${escHtml(user.id)}" style="accent-color:#0a84ff;"> Забанить устройство</label></div></div><button type="button" class="user-admin-action ${banned ? '' : 'ban'}" data-user-id="${escHtml(user.id)}" data-user-ban="${banned ? 'false' : 'true'}">${banned ? 'Разблокировать' : 'Заблокировать'}</button></article>`;
         }).join('');
       }
 
       document.getElementById('admUsersSearch').addEventListener('input', renderAdminUsers);
+      document.getElementById('admUsersToggle').addEventListener('click', () => { const list=document.getElementById('admUsersList'); const hidden=list.style.display==='none'; list.style.display=hidden?'flex':'none'; document.getElementById('admUsersToggle').textContent=hidden?'Скрыть список пользователей':'Показать список пользователей'; });
       document.getElementById('admUsersList').addEventListener('click', async (event) => {
         const button = event.target.closest('[data-user-id]');
         if (!button) return;
         const userId = button.dataset.userId;
         const shouldBan = button.dataset.userBan === 'true';
-        let reason = '';
+        let reason = '', durationHours = 0, banDevice = false;
         if (shouldBan) {
           reason = window.prompt('Причина блокировки пользователя:', 'Нарушение правил') ?? null;
           if (reason === null) return;
-          if (!window.confirm('Заблокировать этот аккаунт? Пользователь будет выведен из доступа при следующей проверке сессии.')) return;
-        } else if (!window.confirm('Снять блокировку с этого аккаунта?')) return;
+          const durationSelect = document.getElementById(`banDuration-${userId}`);
+          let duration = durationSelect?.value || '0';
+          if (duration === 'custom') { const days = Number(window.prompt('На сколько дней заблокировать? Введите число от 1 до 365:', '3')); if (!Number.isFinite(days) || days < 1 || days > 365) return; durationHours = Math.round(days * 24); }
+          else durationHours = Number(duration) || 0;
+          banDevice = Boolean(document.getElementById(`banDevice-${userId}`)?.checked);
+          if (!window.confirm('Подтвердить блокировку аккаунта' + (banDevice ? ' и текущего устройства' : '') + '?')) return;
+        } else if (!window.confirm('Снять блокировку с этого аккаунта и связанного устройства?')) return;
         button.disabled = true;
         try {
-          const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/ban`, { method:'PATCH', headers:{ 'Content-Type':'application/json', 'x-admin-token':adminToken }, body:JSON.stringify({ banned:shouldBan, reason }) });
+          const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/ban`, { method:'PATCH', headers:{ 'Content-Type':'application/json', 'x-admin-token':adminToken }, body:JSON.stringify({ banned:shouldBan, reason, durationHours, banDevice }) });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) { showToast(data.error || 'Не удалось изменить статус пользователя'); return; }
           const index = registeredUsers.findIndex((user) => user.id === userId);
@@ -3140,6 +3175,20 @@
         } catch (error) { showToast('Ошибка соединения с сервером'); }
         finally { button.disabled = false; }
       });
+
+      async function loadAdminTickets() {
+        const list = document.getElementById('admTicketsList'); if (!list || !adminToken) return;
+        try { const r = await fetch('/api/admin/tickets', { headers:{'x-admin-token':adminToken} }); const d = await r.json(); if (!r.ok) throw new Error();
+          const tickets = d.tickets || []; document.getElementById('admTicketCount').textContent = String(tickets.length);
+          list.innerHTML = tickets.length ? tickets.map(t => `<article class="ticket-card"><strong>${escHtml(t.subject)}</strong><div class="user-admin-meta">${escHtml(t.userName)} • ${escHtml(t.userEmail)} • ${new Date(t.createdAt).toLocaleString('ru-RU')}</div>${(t.messages||[]).map(m=>`<div class="ticket-message ${m.from==='admin'?'admin':''}"><b>${m.from==='admin'?'Администрация':'Пользователь'}:</b> ${escHtml(m.text)}</div>`).join('')}<textarea class="adm-textarea" id="ticketReply-${escHtml(t.id)}" placeholder="Ответ администрации..."></textarea><div class="ban-controls"><select class="order-input" id="ticketStatus-${escHtml(t.id)}"><option value="open" ${t.status==='open'?'selected':''}>Открыт</option><option value="answered" ${t.status==='answered'?'selected':''}>Отвечен</option><option value="closed" ${t.status==='closed'?'selected':''}>Закрыт</option></select><button class="pill-btn pill-primary" data-ticket-id="${escHtml(t.id)}">Ответить / сохранить</button></div></article>`).join('') : '<div class="auth-hint">Пока тикетов нет.</div>';
+        } catch(e) { list.innerHTML = '<div class="auth-hint">Не удалось загрузить тикеты.</div>'; }
+      }
+      document.getElementById('admTicketsList').addEventListener('click', async (e) => { const b=e.target.closest('[data-ticket-id]'); if(!b)return; const id=b.dataset.ticketId; const reply=document.getElementById(`ticketReply-${id}`).value; const status=document.getElementById(`ticketStatus-${id}`).value; const r=await fetch(`/api/admin/tickets/${encodeURIComponent(id)}`,{method:'PATCH',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify({reply,status})}); if(r.ok){showToast('Тикет обновлён');loadAdminTickets();}else showToast('Не удалось обновить тикет'); });
+      document.getElementById('admAnnouncementSend').addEventListener('click', async()=>{ const text=document.getElementById('admAnnouncementText').value.trim(); if(!text)return showToast('Введите текст объявления'); const r=await fetch('/api/admin/announcements',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify({text})}); if(r.ok){document.getElementById('admAnnouncementText').value='';showToast('Объявление опубликовано для всех');loadAdminAnnouncements();}else showToast('Не удалось опубликовать'); });
+      async function loadAdminAnnouncements(){const box=document.getElementById('admAnnouncementsList');if(!box||!adminToken)return;try{const r=await fetch('/api/state');const d=await r.json();box.innerHTML=(d.announcements||[]).map(a=>`<div class="ticket-card">${escHtml(a.text)} <button class="filter-pill" data-announcement-id="${escHtml(a.id)}">Удалить</button></div>`).join('')||'<small>Активных объявлений нет.</small>';}catch(e){}}
+      document.getElementById('admAnnouncementsList').addEventListener('click',async e=>{const b=e.target.closest('[data-announcement-id]');if(!b)return;const r=await fetch(`/api/admin/announcements/${encodeURIComponent(b.dataset.announcementId)}`,{method:'DELETE',headers:{'x-admin-token':adminToken}});if(r.ok)loadAdminAnnouncements();});
+      document.getElementById('ticketCreateBtn').addEventListener('click', async()=>{if(!googleUserToken)return showToast('Сначала войдите в аккаунт');const subject=document.getElementById('ticketSubject').value.trim(),message=document.getElementById('ticketMessage').value.trim();const r=await fetch('/api/tickets',{method:'POST',headers:{'Content-Type':'application/json','x-user-token':googleUserToken},body:JSON.stringify({subject,message})});const d=await r.json().catch(()=>({}));if(!r.ok)return showToast(d.error||'Не удалось создать тикет');document.getElementById('ticketSubject').value='';document.getElementById('ticketMessage').value='';showToast('Тикет отправлен администрации');loadMyTickets();});
+      async function loadMyTickets(){const box=document.getElementById('myTicketsList');if(!box||!googleUserToken)return;try{const r=await fetch('/api/tickets/mine',{headers:{'x-user-token':googleUserToken}});const d=await r.json();box.innerHTML=(d.tickets||[]).map(t=>`<div class="ticket-card"><b>${escHtml(t.subject)}</b><small> • ${escHtml(t.status)}</small>${(t.messages||[]).map(m=>`<div class="ticket-message ${m.from==='admin'?'admin':''}">${m.from==='admin'?'Администрация':'Вы'}: ${escHtml(m.text)}</div>`).join('')}</div>`).join('')||'<small>Ваших тикетов пока нет.</small>';}catch(e){}}
 
       function initRealGoogleAuth(clientId) {
         const slot = document.getElementById('googleAuthSlot');
@@ -3304,12 +3353,15 @@
           applySettings();
           renderPublicReviews();
           renderAdminPanel();
+          document.getElementById('adminQuickToggle').style.display = 'block';
+          loadAdminTickets(); loadAdminAnnouncements();
           showToast('Админ-панель открыта');
         } catch (e) {
           showToast('Ошибка соединения с сервером');
         }
       }
 
+      document.getElementById('adminQuickToggle').addEventListener('click', () => { if (!adminToken) return; location.hash = '#owner'; switchView('admin'); });
       document.getElementById('adminUnlockBtn').addEventListener('click', tryAdminLogin);
       document.getElementById('adminPinInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') tryAdminLogin();
@@ -3322,6 +3374,7 @@
           } catch (e) {}
         }
         adminToken = '';
+        document.getElementById('adminQuickToggle').style.display = 'none';
         document.getElementById('adminLockBox').style.display = 'block';
         document.getElementById('adminContent').style.display = 'none';
         document.getElementById('adminPinInput').value = '';

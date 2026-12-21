@@ -38,6 +38,9 @@ const defaultData = {
   reviews: [],
   orders: [],
   users: [],
+  tickets: [],
+  announcements: [],
+  bannedDevices: [],
   sessionSecret: crypto.randomBytes(32).toString('hex')
 };
 
@@ -54,6 +57,9 @@ function readData() {
   data.reviews = Array.isArray(data.reviews) ? data.reviews : [];
   data.orders = Array.isArray(data.orders) ? data.orders : [];
   data.users = Array.isArray(data.users) ? data.users : [];
+  data.tickets = Array.isArray(data.tickets) ? data.tickets : [];
+  data.announcements = Array.isArray(data.announcements) ? data.announcements : [];
+  data.bannedDevices = Array.isArray(data.bannedDevices) ? data.bannedDevices : [];
   if (data.settings.ownerHandle === 'Uninp84') data.settings.ownerHandle = 'Uninp';
   if (!data.sessionSecret) data.sessionSecret = defaultData.sessionSecret;
   return data;
@@ -128,11 +134,36 @@ function requestUserToken(req) {
   return auth || req.headers['x-user-token'] || '';
 }
 
+function hashDeviceId(value) {
+  const id = String(value || '').trim();
+  if (id.length < 16 || id.length > 200) return '';
+  return crypto.createHash('sha256').update(id).digest('hex');
+}
+function deviceIsBanned(deviceId) {
+  const hash = hashDeviceId(deviceId);
+  if (!hash) return false;
+  return readData().bannedDevices.some((entry) => entry.hash === hash && (!entry.until || new Date(entry.until).getTime() > Date.now()));
+}
+function recordUserDevice(user, deviceId) {
+  const hash = hashDeviceId(deviceId);
+  if (hash) user.deviceHash = hash;
+}
+function banExpired(user) {
+  if (user.isBanned && user.banUntil && new Date(user.banUntil).getTime() <= Date.now()) {
+    const data = readData();
+    const stored = data.users.find((item) => item.id === user.id);
+    if (stored) { stored.isBanned = false; stored.banReason = ''; stored.banUntil = null; stored.bannedBy = ''; stored.authVersion = Number(stored.authVersion || 0) + 1; Object.assign(user, stored); writeData(data); }
+    return true;
+  }
+  return false;
+}
+
 function requireUser(req, res, next) {
+  if (deviceIsBanned(req.headers['x-device-id'])) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
   const user = getUserFromToken(requestUserToken(req));
   if (!user) return res.status(401).json({ error: 'Необходимо войти в аккаунт' });
-  if (user.isBanned) {
-    return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '' });
+  if (user.isBanned && !banExpired(user)) {
+    return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null });
   }
   req.account = user;
   next();
@@ -147,7 +178,10 @@ function publicUser(user) {
     provider: user.provider || 'password',
     createdAt: user.createdAt,
     isBanned: Boolean(user.isBanned),
-    banReason: user.banReason || ''
+    banReason: user.banReason || '',
+    bannedBy: user.bannedBy || '',
+    banUntil: user.banUntil || null,
+    deviceBanned: Boolean(user.deviceBanned)
   };
 }
 
@@ -206,7 +240,7 @@ app.use(express.static(__dirname));
 app.get('/api/state', (req, res) => {
   const data = readData();
   const approvedReviews = data.reviews.filter((review) => review.status === 'approved' && !String(review.meta || '').includes('Демо'));
-  res.json({ settings: data.settings, reviews: approvedReviews, googleClientId: GOOGLE_CLIENT_ID || '' });
+  res.json({ settings: data.settings, reviews: approvedReviews, announcements: data.announcements.filter((a) => a.active !== false).slice(0, 5), googleClientId: GOOGLE_CLIENT_ID || '' });
 });
 
 // Email + password registration.
@@ -218,13 +252,16 @@ app.post('/api/auth/register', async (req, res) => {
   if (name.length < 2) return res.status(400).json({ error: 'Имя должно содержать минимум 2 символа' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Введите корректную почту' });
   if (password.length < 8 || password.length > 128) return res.status(400).json({ error: 'Пароль должен содержать от 8 до 128 символов' });
+  const deviceId = req.headers['x-device-id'] || req.body?.deviceId;
+  if (deviceIsBanned(deviceId)) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
   const data = readData();
   if (data.users.some((user) => user.email === email)) return res.status(409).json({ error: 'Аккаунт с такой почтой уже существует' });
   const user = {
     id: crypto.randomUUID(), name, email, picture: '', provider: 'password',
     passwordHash: await hashPassword(password), createdAt: new Date().toISOString(),
-    isBanned: false, banReason: '', authVersion: 0
+    isBanned: false, banReason: '', banUntil: null, bannedBy: '', deviceBanned: false, authVersion: 0
   };
+  recordUserDevice(user, deviceId);
   data.users.push(user);
   writeData(data);
   res.status(201).json({ token: issueUserToken(user), user: publicUser(user) });
@@ -236,11 +273,14 @@ app.post('/api/auth/login', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
   const data = readData();
+  const deviceId = req.headers['x-device-id'] || req.body?.deviceId;
+  if (deviceIsBanned(deviceId)) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
   const user = data.users.find((item) => item.email === email);
   if (!user || !user.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
     return res.status(401).json({ error: 'Неверная почта или пароль' });
   }
-  if (user.isBanned) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '' });
+  if (user.isBanned && !banExpired(user)) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null });
+  recordUserDevice(user, deviceId); writeData(data);
   res.json({ token: issueUserToken(user), user: publicUser(user) });
 });
 
@@ -260,22 +300,26 @@ app.post('/api/auth/google', async (req, res) => {
       return res.status(401).json({ error: 'Google account is not verified for this application' });
     }
     const data = readData();
+    const deviceId = req.headers['x-device-id'] || req.body?.deviceId;
+    if (deviceIsBanned(deviceId)) return res.status(403).json({ error: 'Это устройство заблокировано администрацией FROST BOOST', banned: true, deviceBanned: true });
     const email = String(payload.email).trim().toLowerCase().slice(0, 120);
     let user = data.users.find((item) => item.email === email);
     if (!user) {
       user = {
         id: crypto.randomUUID(), name: String(payload.name || payload.given_name || 'Пользователь').slice(0, 40),
         email, picture: String(payload.picture || '').slice(0, 500), provider: 'google',
-        createdAt: new Date().toISOString(), isBanned: false, banReason: '', authVersion: 0
+        createdAt: new Date().toISOString(), isBanned: false, banReason: '', banUntil: null, bannedBy: '', deviceBanned: false, authVersion: 0
       };
+      recordUserDevice(user, deviceId);
       data.users.push(user);
     } else {
       user.picture = String(payload.picture || user.picture || '').slice(0, 500);
       if (!user.name || user.provider === 'google') user.name = String(payload.name || user.name || 'Пользователь').slice(0, 40);
       if (user.provider !== 'google') user.provider = 'password + Google';
     }
+    recordUserDevice(user, deviceId);
     writeData(data);
-    if (user.isBanned) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '' });
+    if (user.isBanned && !banExpired(user)) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: user.banReason || '', bannedBy: user.bannedBy || 'Администрация FROST BOOST', banUntil: user.banUntil || null });
     res.json({ token: issueUserToken(user), user: publicUser(user) });
   } catch (error) {
     console.error('[AUTH] Google verification failed:', error.message);
@@ -387,10 +431,53 @@ app.patch('/api/admin/users/:id/ban', requireAdmin, (req, res) => {
   const banned = Boolean(req.body?.banned);
   user.isBanned = banned;
   user.banReason = banned ? String(req.body?.reason || 'Нарушение правил').trim().slice(0, 200) : '';
+  user.bannedBy = banned ? 'Администрация FROST BOOST' : '';
+  const hours = Math.max(0, Math.min(8760, Number(req.body?.durationHours) || 0));
+  user.banUntil = banned && hours ? new Date(Date.now() + hours * 3600000).toISOString() : null;
   user.bannedAt = banned ? new Date().toISOString() : null;
-  if (!banned) user.authVersion = Number(user.authVersion || 0) + 1;
+  user.deviceBanned = Boolean(banned && req.body?.banDevice && user.deviceHash);
+  if (user.deviceBanned) {
+    data.bannedDevices = data.bannedDevices.filter((entry) => entry.hash !== user.deviceHash);
+    data.bannedDevices.push({ hash: user.deviceHash, userId: user.id, reason: user.banReason, until: user.banUntil, createdAt: new Date().toISOString() });
+  } else if (!banned && user.deviceHash) {
+    data.bannedDevices = data.bannedDevices.filter((entry) => entry.hash !== user.deviceHash);
+  }
+  user.authVersion = Number(user.authVersion || 0) + 1;
   writeData(data);
   res.json({ ok: true, user: publicUser(user) });
+});
+
+// User support tickets. Only authenticated accounts can create their own ticket.
+app.post('/api/tickets', requireUser, (req, res) => {
+  const subject = String(req.body?.subject || '').trim().slice(0, 100);
+  const message = String(req.body?.message || '').trim().slice(0, 2000);
+  if (subject.length < 3 || message.length < 5) return res.status(400).json({ error: 'Заполните тему и сообщение.' });
+  const data = readData();
+  const ticket = { id: crypto.randomUUID(), userId: req.account.id, userName: req.account.name, userEmail: req.account.email, subject, messages: [{ from: 'user', text: message, at: new Date().toISOString() }], status: 'open', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  data.tickets.unshift(ticket); data.tickets = data.tickets.slice(0, 300); writeData(data);
+  res.status(201).json({ ok: true, ticket: { id: ticket.id, subject: ticket.subject, status: ticket.status, createdAt: ticket.createdAt } });
+});
+app.get('/api/tickets/mine', requireUser, (req, res) => {
+  const data = readData();
+  res.json({ tickets: data.tickets.filter((t) => t.userId === req.account.id).map((t) => ({ id:t.id, subject:t.subject, messages:t.messages, status:t.status, createdAt:t.createdAt, updatedAt:t.updatedAt })) });
+});
+app.get('/api/admin/tickets', requireAdmin, (req, res) => res.json({ tickets: readData().tickets }));
+app.patch('/api/admin/tickets/:id', requireAdmin, (req, res) => {
+  const data = readData(), ticket = data.tickets.find((t) => t.id === req.params.id);
+  if (!ticket) return res.status(404).json({ error: 'Тикет не найден' });
+  const reply = String(req.body?.reply || '').trim().slice(0, 2000);
+  if (reply) ticket.messages.push({ from: 'admin', text: reply, at: new Date().toISOString() });
+  if (['open','answered','closed'].includes(req.body?.status)) ticket.status = req.body.status;
+  ticket.updatedAt = new Date().toISOString(); writeData(data); res.json({ ok:true, ticket });
+});
+app.post('/api/admin/announcements', requireAdmin, (req, res) => {
+  const text = String(req.body?.text || '').trim().slice(0, 500);
+  if (text.length < 2) return res.status(400).json({ error: 'Введите текст объявления.' });
+  const data = readData(); const item = { id: crypto.randomUUID(), text, active: true, createdAt: new Date().toISOString() };
+  data.announcements.unshift(item); data.announcements = data.announcements.slice(0, 20); writeData(data); res.status(201).json({ ok:true, announcement:item });
+});
+app.delete('/api/admin/announcements/:id', requireAdmin, (req, res) => {
+  const data = readData(); data.announcements = data.announcements.filter((a) => a.id !== req.params.id); writeData(data); res.json({ok:true});
 });
 
 app.post('/api/reviews', requireAdmin, (req, res) => {
