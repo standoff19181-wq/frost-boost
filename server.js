@@ -45,6 +45,7 @@ const defaultData = {
   tickets: [],
   announcements: [],
   activity: [],
+  visitors: [],
   bannedDevices: [],
   sessionSecret: crypto.randomBytes(32).toString('hex')
 };
@@ -65,6 +66,7 @@ function readData() {
   data.tickets = Array.isArray(data.tickets) ? data.tickets : [];
   data.announcements = Array.isArray(data.announcements) ? data.announcements : [];
   data.activity = Array.isArray(data.activity) ? data.activity : [];
+  data.visitors = Array.isArray(data.visitors) ? data.visitors : [];
   data.bannedDevices = Array.isArray(data.bannedDevices) ? data.bannedDevices : [];
   if (data.settings.ownerHandle === 'Uninp84') data.settings.ownerHandle = 'Uninp';
   if (!data.sessionSecret) data.sessionSecret = defaultData.sessionSecret;
@@ -206,6 +208,77 @@ function requireUser(req, res, next) {
   next();
 }
 
+function summarizeDevice(ua) {
+  const s = String(ua || '');
+  let os = 'Другое';
+  if (/Android/i.test(s)) os = 'Android';
+  else if (/iPhone|iPad|iPod/i.test(s)) os = 'iOS';
+  else if (/Windows/i.test(s)) os = 'Windows';
+  else if (/Mac OS X|Macintosh/i.test(s)) os = 'macOS';
+  else if (/Linux/i.test(s)) os = 'Linux';
+  let br = 'Браузер';
+  if (/Edg\//i.test(s)) br = 'Edge';
+  else if (/OPR\/|Opera/i.test(s)) br = 'Opera';
+  else if (/YaBrowser/i.test(s)) br = 'Yandex';
+  else if (/Chrome\//i.test(s) && !/Edg\//i.test(s)) br = 'Chrome';
+  else if (/Firefox\//i.test(s)) br = 'Firefox';
+  else if (/Safari\//i.test(s) && !/Chrome\//i.test(s)) br = 'Safari';
+  return `${os} • ${br}`;
+}
+
+function getVisitorsSnapshot() {
+  const data = readData();
+  const activeCounts = new Map();
+  for (const c of liveStreams) {
+    if (!c.visitorKey) continue;
+    activeCounts.set(c.visitorKey, (activeCounts.get(c.visitorKey) || 0) + 1);
+  }
+  const list = data.visitors.map((v) => {
+    const tabs = activeCounts.get(v.key) || 0;
+    return { ...v, online: tabs > 0, tabs };
+  });
+  list.sort((a, b) => {
+    if (a.online !== b.online) return a.online ? -1 : 1;
+    return new Date(b.lastSeen || 0).getTime() - new Date(a.lastSeen || 0).getTime();
+  });
+  return list.slice(0, 200);
+}
+
+function upsertVisitor({ key, role, name, email, deviceShort, deviceLabel, countVisit }) {
+  if (!key) return;
+  const data = readData();
+  const now = new Date().toISOString();
+  let rec = data.visitors.find((v) => v.key === key);
+  if (!rec) {
+    rec = {
+      key,
+      role: role || 'visitor',
+      name: name || (deviceShort ? `Гость #${deviceShort}` : 'Гость'),
+      email: email || '',
+      deviceShort: deviceShort || '',
+      deviceLabel: deviceLabel || 'Браузер',
+      visitsCount: 1,
+      firstSeen: now,
+      lastSeen: now
+    };
+    data.visitors.unshift(rec);
+  } else {
+    if (role && (role === 'admin' || role === 'user' || rec.role === 'visitor')) rec.role = role;
+    if (name) rec.name = name;
+    if (email) rec.email = email;
+    if (deviceShort) rec.deviceShort = deviceShort;
+    if (deviceLabel) rec.deviceLabel = deviceLabel;
+    if (countVisit) rec.visitsCount = Number(rec.visitsCount || 0) + 1;
+    rec.lastSeen = now;
+  }
+  data.visitors = data.visitors.slice(0, 300);
+  writeData(data);
+}
+
+function publishVisitors() {
+  publishLive('visitors_updated', { visitors: getVisitorsSnapshot() }, 'admin');
+}
+
 function publicUser(user) {
   return {
     id: user.id,
@@ -291,7 +364,12 @@ app.post('/api/events/ticket', (req, res) => {
     } else auth = { role: 'visitor' };
   }
   const ticket = crypto.randomBytes(32).toString('hex');
-  streamTickets.set(ticket, { ...auth, expiresAt: Date.now() + STREAM_TICKET_TTL });
+  const rawDev = req.headers['x-device-id'] || (req.body && req.body.deviceId) || '';
+  const devHash = hashDeviceId(rawDev);
+  const deviceShort = devHash ? devHash.slice(0, 6) : crypto.createHash('sha256').update(getClientIp(req) + String(req.headers['user-agent'] || '')).digest('hex').slice(0, 6);
+  const deviceLabel = summarizeDevice(req.headers['user-agent']);
+  const visitorKey = auth.role === 'admin' ? `admin:${deviceShort}` : auth.role === 'user' ? `user:${auth.userId}` : `guest:${deviceShort}`;
+  streamTickets.set(ticket, { ...auth, visitorKey, deviceShort, deviceLabel, expiresAt: Date.now() + STREAM_TICKET_TTL });
   res.json({ ticket, expiresIn: STREAM_TICKET_TTL });
 });
 
@@ -307,10 +385,18 @@ app.get('/api/events', (req, res) => {
   res.status(200);
   res.set({ 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
   if (typeof res.flushHeaders === 'function') res.flushHeaders();
-  const client = { res, role: auth.role, userId: auth.userId || null, adminToken: auth.adminToken || null };
+  const client = { res, role: auth.role, userId: auth.userId || null, adminToken: auth.adminToken || null, visitorKey: auth.visitorKey || '' };
+  let visitorName = auth.role === 'admin' ? 'Администратор' : `Гость #${auth.deviceShort || 'web'}`;
+  let visitorEmail = '';
+  if (auth.role === 'user' && auth.userId) {
+    const acc = readData().users.find((item) => item.id === auth.userId);
+    if (acc) { visitorName = acc.name; visitorEmail = acc.email; }
+  }
+  upsertVisitor({ key: client.visitorKey, role: auth.role, name: visitorName, email: visitorEmail, deviceShort: auth.deviceShort, deviceLabel: auth.deviceLabel, countVisit: true });
   liveStreams.add(client);
   res.write(`event: update\ndata: ${JSON.stringify({ type: 'connected', data: { online: currentOnlineCount() }, at: new Date().toISOString() })}\n\n`);
   publishPresence();
+  publishVisitors();
   const heartbeat = setInterval(() => {
     if (client.role === 'admin' && !isAdminTokenValid(client.adminToken)) {
       try { res.write(`event: update\ndata: ${JSON.stringify({ type: 'admin_session_expired', data: {}, at: new Date().toISOString() })}\n\n`); res.end(); } catch (_) {}
@@ -319,7 +405,7 @@ app.get('/api/events', (req, res) => {
     }
     try { res.write(`: heartbeat ${Date.now()}\n\n`); } catch (_) {}
   }, 25000);
-  req.on('close', () => { clearInterval(heartbeat); liveStreams.delete(client); publishPresence(); });
+  req.on('close', () => { clearInterval(heartbeat); liveStreams.delete(client); upsertVisitor({ key: client.visitorKey, countVisit: false }); publishPresence(); publishVisitors(); });
 });
 
 // Public state: settings and approved reviews only.
@@ -516,7 +602,12 @@ app.put('/api/settings', requireAdmin, (req, res) => {
 
 app.get('/api/admin/overview', requireAdmin, (req, res) => {
   const data = readData();
-  res.json({ users: data.users.map(publicUser), orders: data.orders, reviews: data.reviews, tickets: data.tickets, activity: data.activity.slice(0, 30), online: currentOnlineCount() });
+  res.json({ users: data.users.map(publicUser), orders: data.orders, reviews: data.reviews, tickets: data.tickets, activity: data.activity.slice(0, 30), online: currentOnlineCount(), visitors: getVisitorsSnapshot() });
+});
+
+app.get('/api/admin/visitors', requireAdmin, (req, res) => {
+  const visitors = getVisitorsSnapshot();
+  res.json({ visitors, online: visitors.filter((v) => v.online).length, total: visitors.length });
 });
 
 app.get('/api/admin/users', requireAdmin, (req, res) => {

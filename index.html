@@ -1242,6 +1242,15 @@
       .user-admin-action { width:100%; }
     }
 
+  
+    .vis-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 11px; border-radius:11px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); margin-bottom:6px; font-size:12.5px; }
+    .vis-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; flex-shrink:0; }
+    .vis-dot.on { background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,0.8); }
+    .vis-dot.off { background:#64748b; }
+    .vis-badge { padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:700; margin-left:6px; border:1px solid rgba(255,255,255,0.18); color:#cbd5e1; }
+    .vis-badge.admin { color:#6ee7b7; border-color:rgba(52,211,153,0.45); background:rgba(16,185,129,0.14); }
+    .vis-badge.user { color:#7dd3fc; border-color:rgba(56,189,248,0.45); background:rgba(56,189,248,0.12); }
+    .vis-meta { font-size:11px; color:#94a3b8; margin-top:2px; }
   </style>
 </head>
 <body>
@@ -2009,6 +2018,24 @@
           <div class="section" id="admActivitySection">
             <div class="section-title">Последние события</div>
             <div id="admActivityFeed" class="admin-orders-list" style="max-height:190px;"><div class="auth-hint">Загрузка событий…</div></div>
+          </div>
+          <div class="section" id="admVisitorsSection">
+            <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span>Посетители: сейчас и ранее</span>
+              <span style="display:flex; gap:6px; font-size:12px;">
+                <span class="filter-pill active" id="admVisitorsOnlinePill">Онлайн: 0</span>
+                <span class="filter-pill" id="admVisitorsTotalPill">Всего: 0</span>
+              </span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+              <button type="button" class="filter-pill active" data-vis-filter="all">Все</button>
+              <button type="button" class="filter-pill" data-vis-filter="online">Сейчас на сайте</button>
+              <button type="button" class="filter-pill" data-vis-filter="offline">Были ранее</button>
+              <button type="button" class="filter-pill" data-vis-filter="user">Аккаунты</button>
+              <button type="button" class="filter-pill" data-vis-filter="visitor">Гости</button>
+            </div>
+            <input type="search" class="order-input" id="admVisitorsSearch" placeholder="Поиск по имени, почте или устройству..." autocomplete="off" style="margin-bottom:8px;" />
+            <div class="admin-orders-list" id="admVisitorsList" style="max-height:260px;"><div class="auth-hint">Список посетителей появится после входа…</div></div>
           </div>
           <div class="section">
             <div class="admin-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
@@ -3077,7 +3104,7 @@
         if (role === 'admin' && adminToken) headers['x-admin-token'] = adminToken;
         if (role === 'user' && googleUserToken) headers['x-user-token'] = googleUserToken;
         try {
-          const ticketResponse = await fetch('/api/events/ticket', { method: 'POST', headers });
+          const ticketResponse = await fetch('/api/events/ticket', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId: (function(){ try { return localStorage.getItem('frost_device_id') || ''; } catch(_) { return ''; } })() }) });
           const ticketData = await ticketResponse.json().catch(() => ({}));
           if (generation !== liveConnectGeneration) return;
           if (!ticketResponse.ok || !ticketData.ticket) {
@@ -3703,6 +3730,83 @@
       initFlakes();
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(frame);
+    })();
+
+    // === Посетители: сейчас и ранее (real-time via existing SSE) ===
+    (function() {
+      let allVisitors = [];
+      let visFilter = 'all';
+
+      function escV(s) {
+        return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+      }
+      function fmtTime(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        return d.toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+      }
+      function renderVisitors() {
+        const list = document.getElementById('admVisitorsList');
+        const onPill = document.getElementById('admVisitorsOnlinePill');
+        const totPill = document.getElementById('admVisitorsTotalPill');
+        if (!list) return;
+        const onlineCount = allVisitors.filter((v) => v.online).length;
+        if (onPill) onPill.textContent = 'Онлайн: ' + onlineCount;
+        if (totPill) totPill.textContent = 'Всего: ' + allVisitors.length;
+
+        const q = (document.getElementById('admVisitorsSearch')?.value || '').trim().toLowerCase();
+        const filtered = allVisitors.filter((v) => {
+          if (visFilter === 'online' && !v.online) return false;
+          if (visFilter === 'offline' && v.online) return false;
+          if (visFilter === 'user' && v.role !== 'user') return false;
+          if (visFilter === 'visitor' && v.role !== 'visitor') return false;
+          if (!q) return true;
+          return [v.name, v.email, v.deviceLabel, v.deviceShort].some((x) => String(x || '').toLowerCase().includes(q));
+        });
+
+        if (!filtered.length) {
+          list.innerHTML = '<div class="auth-hint">По выбранному фильтру никого нет.</div>';
+          return;
+        }
+        list.innerHTML = filtered.map((v) => {
+          const roleLabel = v.role === 'admin' ? 'Админ' : v.role === 'user' ? 'Аккаунт' : 'Гость';
+          const roleClass = v.role === 'admin' ? 'admin' : v.role === 'user' ? 'user' : '';
+          const statusTxt = v.online ? ('Онлайн' + (v.tabs > 1 ? ' • ' + v.tabs + ' вкл.' : '')) : ('Был(а): ' + fmtTime(v.lastSeen));
+          return '<div class="vis-row">' +
+            '<div style="min-width:0;">' +
+              '<div style="display:flex;align-items:center;flex-wrap:wrap;">' +
+                '<span class="vis-dot ' + (v.online ? 'on' : 'off') + '"></span>' +
+                '<strong>' + escV(v.name) + '</strong>' +
+                '<span class="vis-badge ' + roleClass + '">' + roleLabel + '</span>' +
+              '</div>' +
+              '<div class="vis-meta">' + (v.email ? escV(v.email) + ' • ' : '') + escV(v.deviceLabel || 'Браузер') + (v.deviceShort ? ' (#' + escV(v.deviceShort) + ')' : '') + '</div>' +
+            '</div>' +
+            '<div style="text-align:right;white-space:nowrap;">' +
+              '<div style="color:' + (v.online ? '#4ade80' : '#cbd5e1') + ';font-weight:700;font-size:11.5px;">' + statusTxt + '</div>' +
+              '<div class="vis-meta">визитов: ' + Number(v.visitsCount || 1) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      window.__fbSetVisitors = function(items) {
+        if (Array.isArray(items)) {
+          allVisitors = items;
+          renderVisitors();
+        }
+      };
+
+      document.querySelectorAll('[data-vis-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-vis-filter]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          visFilter = btn.dataset.visFilter;
+          renderVisitors();
+        });
+      });
+      const searchEl = document.getElementById('admVisitorsSearch');
+      if (searchEl) searchEl.addEventListener('input', renderVisitors);
     })();
   </script>
 </body>

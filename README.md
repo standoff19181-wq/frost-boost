@@ -70,3 +70,9 @@ ADMIN_PASSWORD="your-strong-admin-password" npm start
 2. Commit the changes and deploy the latest commit on Render.
 3. Confirm the service has the environment variables and persistent disk configured.
 4. Open two browser sessions: log in as admin in one and as a test user in the other; test a timed ban and unban to verify live events.
+
+### Visitors (Online & History) — v1.4.1
+- Tracks both current online visitors and previous visitors (guests, registered users, and admins) in `data.json` (`visitors`, capped at 300 entries).
+- Uses the existing SSE stream (`/api/events`) to push live `visitors_updated` updates to the admin panel without page reloads.
+- Admin endpoint: `GET /api/admin/visitors` (protected by `requireAdmin`).
+- Admin panel section **«Посетители: сейчас и ранее»** includes live online/total counters, filters (`Все`, `Сейчас на сайте`, `Были ранее`, `Аккаунты`, `Гости`), and search by name, email, or device.
