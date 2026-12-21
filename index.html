@@ -1242,170 +1242,6 @@
       .user-admin-action { width:100%; }
     }
 
-  
-    /* === FROST BOOST v1.5 === */
-    html[data-theme="arctic-neon"] body { filter: hue-rotate(-14deg) saturate(1.22); }
-    html[data-theme="obsidian-ice"] body { filter: saturate(0.3) contrast(1.06) brightness(0.95); }
-    html[data-theme="aurora-mint"] body { filter: hue-rotate(-48deg) saturate(1.12); }
-    html[data-theme="crimson-zero"] body { filter: hue-rotate(140deg) saturate(1.18); }
-
-    .fb-team-btn {
-      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18);
-      color: #eef6ff; border-radius: 999px; padding: 7px 14px; font-size: 12px;
-      font-weight: 700; cursor: pointer; backdrop-filter: blur(12px); transition: 0.18s;
-    }
-    .fb-team-btn:hover { background: rgba(56,189,248,0.2); border-color: rgba(56,189,248,0.55); }
-
-    #adminQuickToggle.admin-quick-toggle {
-      display: none;
-      background: rgba(16, 185, 129, 0.2) !important;
-      border: 1px solid rgba(52, 211, 153, 0.58) !important;
-      color: #6ee7b7 !important;
-      box-shadow: 0 0 22px rgba(16, 185, 129, 0.28) !important;
-      font-weight: 800; letter-spacing: 0.02em;
-    }
-
-    /* Wide Bento Profile Modal */
-    .account-modal { max-width: 720px !important; width: min(94vw, 720px) !important; max-height: 92vh; overflow-y: auto; }
-    .fb-bento-hero {
-      display: flex; align-items: center; gap: 16px; padding: 16px;
-      border-radius: 18px; margin-bottom: 12px;
-      background: linear-gradient(125deg, rgba(28,55,75,0.68), rgba(14,22,32,0.88));
-      border: 1px solid rgba(125,211,252,0.26);
-    }
-    .fb-bento-avatar-wrap { position: relative; width: 64px; height: 64px; flex: 0 0 64px; }
-    .fb-bento-avatar-wrap img, .fb-bento-avatar-fallback {
-      width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
-      border: 2.5px solid #38bdf8; box-shadow: 0 0 20px rgba(56,189,248,0.28);
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 24px; font-weight: 900; color: #fff; background: #102030;
-    }
-    .fb-online-chip {
-      padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
-      background: rgba(34,197,94,0.16); border: 1px solid rgba(34,197,94,0.38); color: #4ade80;
-    }
-    .fb-bento-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 620px) { .fb-bento-grid { grid-template-columns: 1fr; } }
-    .fb-bento-card {
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 16px; padding: 14px;
-    }
-    .fb-bento-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #7dd3fc; font-weight: 700; margin-bottom: 8px; }
-    .fb-email-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .fb-email-text {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; color: #eef6ff;
-      background: rgba(0,0,0,0.26); border: 1px solid rgba(255,255,255,0.12);
-      padding: 6px 10px; border-radius: 9px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-      transition: filter 0.18s ease;
-    }
-    .fb-email-blur { filter: blur(4px); user-select: none; }
-    .fb-email-eye {
-      width: 34px; height: 34px; border-radius: 10px; flex: 0 0 34px;
-      background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.45);
-      color: #7dd3fc; cursor: pointer; display: grid; place-items: center;
-    }
-    .fb-email-eye svg { width: 17px; height: 17px; }
-    .fb-inline-msg { min-height: 18px; font-size: 12.5px; margin-top: 6px; text-align: center; color: #6ee7b7; font-weight: 600; }
-    .fb-inline-msg.err { color: #fda4af; }
-
-    .fb-themes-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-    @media (max-width: 560px) { .fb-themes-grid { grid-template-columns: repeat(2, 1fr); } }
-    .fb-theme-chip {
-      border: 1.5px solid rgba(255,255,255,0.14); background: rgba(10,16,24,0.65);
-      border-radius: 12px; padding: 7px 6px; color: #cbd5e1; font-size: 11px;
-      font-weight: 650; cursor: pointer; text-align: center; transition: 0.16s;
-    }
-    .fb-theme-chip .swatch { height: 26px; border-radius: 7px; margin-bottom: 5px; display: block; }
-    .fb-theme-chip.active { border-color: #38bdf8; color: #fff; box-shadow: 0 0 0 2px rgba(56,189,248,0.22); }
-
-    /* Admin Dossier Modal */
-    .fb-dossier-backdrop {
-      position: fixed; inset: 0; z-index: 950; background: rgba(4,8,14,0.8);
-      backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 18px;
-    }
-    .fb-dossier-backdrop.open { display: flex; }
-    .fb-dossier-card {
-      width: 100%; max-width: 540px; border-radius: 22px; overflow: hidden;
-      background: #0f1722; border: 1px solid rgba(148,163,184,0.26);
-      box-shadow: 0 28px 70px rgba(0,0,0,0.6); max-height: 92vh; overflow-y: auto;
-    }
-    .fb-dossier-banner {
-      height: 128px; position: relative; display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(125deg, #1b3648 0%, #3b6f8a 38%, #0f202c 74%, #244a5e 100%);
-    }
-    .fb-dossier-banner-title { font-weight: 900; letter-spacing: 0.16em; font-size: 18px; color: #f0f9ff; text-align: center; }
-    .fb-dossier-banner-title span { display: block; font-size: 10px; letter-spacing: 0.34em; opacity: 0.85; margin-top: 2px; }
-    .fb-dossier-close {
-      position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.28); background: rgba(0,0,0,0.35); color: #fff; cursor: pointer;
-    }
-    .fb-dossier-body { padding: 0 22px 22px; }
-    .fb-dossier-top { display: flex; align-items: flex-end; gap: 14px; margin-top: -42px; position: relative; z-index: 2; }
-    .fb-dossier-avatar {
-      width: 86px; height: 86px; border-radius: 50%; flex: 0 0 86px;
-      background: #0d1620; border: 4px solid #0f1722;
-      box-shadow: 0 0 0 3px var(--fb-tag-color, #22c55e), 0 0 22px rgba(34,197,94,0.25);
-      display: grid; place-items: center; font-size: 30px; font-weight: 900; color: #fff;
-    }
-    .fb-dossier-tag {
-      display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 11px; font-weight: 800;
-      letter-spacing: 0.08em; border: 1.5px solid var(--fb-tag-color, #22c55e); color: var(--fb-tag-color, #22c55e);
-      background: rgba(0,0,0,0.35);
-    }
-    .fb-public-pill {
-      display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
-      padding: 5px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 600;
-      background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.32); color: #6ee7b7;
-    }
-    .fb-staff-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 6px; }
-    .fb-staff-pill {
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
-      color: #e2e8f0; border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer;
-    }
-    .fb-staff-list-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.1); font-size: 13px; margin-top: 8px;
-    }
-
-    /* Live Real-Time Global Chat Widget */
-    .fb-chat-fab {
-      position: fixed; left: 20px; bottom: 20px; z-index: 900;
-      background: rgba(14, 22, 34, 0.92); backdrop-filter: blur(14px);
-      border: 1px solid rgba(56,189,248,0.45); color: #eef6ff;
-      border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-    }
-    .fb-chat-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 10px #22c55e; }
-    .fb-chat-panel {
-      position: fixed; left: 20px; bottom: 72px; z-index: 905;
-      width: min(92vw, 370px); height: 470px; max-height: 70vh;
-      background: rgba(11, 18, 28, 0.95); backdrop-filter: blur(20px);
-      border: 1px solid rgba(125,211,252,0.28); border-radius: 20px;
-      display: none; flex-direction: column; overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
-    }
-    .fb-chat-panel.open { display: flex; }
-    .fb-chat-head {
-      padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.1);
-      display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 700;
-    }
-    .fb-chat-msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .fb-chat-msg {
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; padding: 8px 10px; font-size: 13px; color: #e2e8f0;
-    }
-    .fb-chat-msg-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; font-size: 11.5px; }
-    .fb-chat-author { font-weight: 700; color: #7dd3fc; cursor: pointer; }
-    .fb-chat-tag { padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 800; border: 1px solid currentColor; margin-left: 5px; }
-    .fb-chat-del { background: transparent; border: 0; color: #fda4af; cursor: pointer; font-size: 12px; padding: 0 3px; }
-    .fb-chat-form { padding: 10px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 8px; }
-    .fb-chat-input {
-      flex: 1; background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 10px; padding: 8px 10px; color: #fff; font-size: 13px; outline: none;
-    }
-    .fb-chat-input:focus { border-color: #38bdf8; }
   </style>
 </head>
 <body>
@@ -1419,7 +1255,6 @@
 
   <!-- Account entry and profile -->
   <div class="account-corner" id="googleAuthSlot" style="display:flex; gap:8px; align-items:center;">
-    <button type="button" id="openAdminDossierBtn" class="fb-team-btn">Команда</button>
     <button type="button" id="accountOpenBtn" class="acc-pill">Войти</button>
     <div id="googleUserPill" style="display:none; align-items:center; gap:8px;" class="acc-pill">
       <img id="googleUserAvatar" alt="" style="width:22px; height:22px; border-radius:50%; object-fit:cover; display:none;" />
@@ -1428,7 +1263,7 @@
     </div>
   </div>
 
-  <button type="button" class="admin-quick-toggle" id="adminQuickToggle">⛨ Control Site</button>
+  <button type="button" class="admin-quick-toggle" id="adminQuickToggle">✦ Админ-панель</button>
   <div class="account-modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-label="Аккаунт FROST BOOST">
     <div class="account-modal">
       <div class="account-modal-head"><strong id="accountModalTitle">Аккаунт FROST BOOST</strong><button type="button" class="account-close" id="accountCloseBtn" aria-label="Закрыть">✕</button></div>
@@ -1447,70 +1282,7 @@
         <div id="googleBtnContainer"></div>
       </div>
       <div id="accountProfilePanel" style="display:none;">
-        <div class="fb-bento-hero">
-          <div class="fb-bento-avatar-wrap">
-            <img id="accountProfileAvatar" alt="" style="display:none;" />
-            <span class="fb-bento-avatar-fallback" id="accountProfileFallback">F</span>
-          </div>
-          <div style="min-width:0; flex:1;">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div class="account-profile-name" id="accountProfileName" style="font-size:21px; font-weight:800; color:#fff;"></div>
-              <span class="fb-online-chip">● В сети</span>
-            </div>
-            <div class="account-profile-meta" id="accountProfileMeta" style="margin-top:4px; font-size:12px; color:#94a3b8; white-space:pre-line;"></div>
-          </div>
-        </div>
-
-        <div class="fb-bento-grid">
-          <div class="fb-bento-card">
-            <div class="fb-bento-label">Электронная почта</div>
-            <div class="fb-email-row">
-              <div class="fb-email-text fb-email-blur" id="accountProfileEmail">a•••@gmail.com</div>
-              <button type="button" class="fb-email-eye" id="accountEmailEyeBtn" title="Показать / скрыть почту" aria-label="Показать или скрыть почту">
-                <svg id="accountEmailEyeSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                  <path d="M17.94 17.94A10.94 10.94 0 0112 20c-7 0-11-8-11-8a21.77 21.77 0 015.06-5.94"/>
-                  <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a21.85 21.85 0 01-2.16 3.19"/>
-                  <path d="M14.12 14.12a3 3 0 11-4.24-4.24"/>
-                  <line x1="1" y1="1" x2="23" y2="23"/>
-                </svg>
-              </button>
-            </div>
-            <input class="order-input" id="profileNewEmail" type="email" maxlength="120" autocomplete="off" placeholder="Новая почта" style="margin-top:10px;" />
-          </div>
-
-          <div class="fb-bento-card">
-            <div class="fb-bento-label">Безопасность</div>
-            <input class="order-input" id="profileCurrPass" type="password" maxlength="128" autocomplete="current-password" placeholder="Текущий пароль" />
-            <input class="order-input" id="profileNewPass" type="password" maxlength="128" autocomplete="new-password" placeholder="Новый пароль (от 8 символов)" style="margin-top:8px;" />
-          </div>
-        </div>
-
-        <button type="button" class="pill-btn pill-primary" id="profileSecuritySaveBtn" style="width:100%; margin-top:10px;">Сохранить почту / пароль</button>
-        <div id="fbProfileMsg" class="fb-inline-msg"></div>
-
-        <div class="fb-bento-card" style="margin-top:10px;">
-          <div class="fb-bento-label">Темы оформления</div>
-          <div class="fb-themes-grid" id="profileThemesGrid">
-            <button type="button" class="fb-theme-chip active" data-fb-theme="frost-glass"><span class="swatch" style="background:linear-gradient(135deg,#1f3649,#38bdf8);"></span>Frost Glass</button>
-            <button type="button" class="fb-theme-chip" data-fb-theme="arctic-neon"><span class="swatch" style="background:linear-gradient(135deg,#072c3c,#00e5ff);"></span>Arctic Neon</button>
-            <button type="button" class="fb-theme-chip" data-fb-theme="obsidian-ice"><span class="swatch" style="background:linear-gradient(135deg,#181b22,#cbd5e1);"></span>Obsidian Ice</button>
-            <button type="button" class="fb-theme-chip" data-fb-theme="aurora-mint"><span class="swatch" style="background:linear-gradient(135deg,#064e3b,#34d399);"></span>Aurora Mint</button>
-            <button type="button" class="fb-theme-chip" data-fb-theme="crimson-zero"><span class="swatch" style="background:linear-gradient(135deg,#4c0519,#fb7185);"></span>Crimson Zero</button>
-          </div>
-        </div>
-
-        <div class="fb-bento-card" style="margin-top:10px;">
-          <div class="fb-bento-label">Поддержка FROST BOOST</div>
-          <input class="order-input" id="ticketSubject" maxlength="100" placeholder="Тема обращения" />
-          <textarea class="adm-textarea" id="ticketMessage" maxlength="2000" placeholder="Опиши проблему или задай вопрос..." style="margin-top:8px;"></textarea>
-          <button type="button" class="pill-btn pill-primary" id="ticketCreateBtn" style="margin-top:8px; width:100%;">Создать тикет</button>
-          <div id="myTicketsList"></div>
-        </div>
-
-        <button type="button" class="pill-btn pill-secondary" id="accountProfileLogout" style="width:100%; margin-top:10px;">Выйти из аккаунта</button>
-      </div>
-    </div>
-  </div>
+        <div class="account-profile-card"><img id="accountProfileAvatar" alt="" style="display:none;" /><span class="acc-avatar" id="accountProfileFallback">F</span><div style="min-width:0;"><div class="account-profile-name" id="accountProfileName"></div><div class="account-profile-email" id="accountProfileEmail"></div></div></div>
         <div class="account-profile-meta" id="accountProfileMeta"></div>
         <div class="ticket-box"><strong style="color:#fff;font-size:13px;">Поддержка FROST BOOST</strong><input class="order-input" id="ticketSubject" maxlength="100" placeholder="Тема обращения"/><textarea class="adm-textarea" id="ticketMessage" maxlength="2000" placeholder="Опиши проблему или задай вопрос..."></textarea><button type="button" class="pill-btn pill-primary" id="ticketCreateBtn">Создать тикет</button><div id="myTicketsList"></div></div>
         <button type="button" class="pill-btn pill-secondary" id="accountProfileLogout" style="width:100%;">Выйти из аккаунта</button>
@@ -1519,7 +1291,7 @@
   </div>
 
   <div class="system-screen" id="siteMaintenanceScreen" aria-live="polite">
-    <div class="system-screen-card"><div class="system-screen-mark">✦</div><div class="system-screen-brand">FROST BOOST</div><h2 id="maintenanceScreenTitle">Техническое обслуживание</h2><p id="maintenanceScreenMessage">Сайт временно обновляется. Скоро вернёмся.</p><div class="system-screen-actions"><a class="system-screen-link primary" id="maintenanceTelegramLink" href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">Наш Telegram</a></div></div>
+    <div class="system-screen-card"><div class="system-screen-mark">✦</div><div class="system-screen-brand">FROST BOOST</div><h2 id="maintenanceScreenTitle">Техническое обслуживание</h2><p id="maintenanceScreenMessage">Сайт временно обновляется. Скоро вернёмся.</p><div class="system-screen-actions"><a class="system-screen-link primary" id="maintenanceTelegramLink" href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">Наш Telegram</a><a class="system-screen-link" href="#owner">Вход администратора</a></div></div>
   </div>
   <div class="system-screen" id="siteBlockScreen" aria-live="assertive">
     <div class="system-screen-card"><div class="system-screen-mark">⛨</div><div class="system-screen-brand">FROST BOOST • ACCOUNT SECURITY</div><h2>Аккаунт заблокирован</h2><p id="blockedScreenMessage">Доступ к аккаунту ограничен администрацией.</p><div class="system-screen-actions"><a class="system-screen-link primary" id="blockedSupportLink" href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">Связаться с поддержкой</a><button class="system-screen-link" type="button" id="blockedLogoutBtn">Выйти из аккаунта</button></div></div>
@@ -2225,15 +1997,19 @@
         <p class="sheet-desc">Закрытый вход только для владельца. Обычные посетители эту панель не видят.</p>
 
         <div id="adminLockBox" class="glass-tile" style="padding:20px;">
-          <label class="admin-label" for="adminPinInput">Вход в Control Site</label>
+          <label class="admin-label" for="adminPinInput">Введите пароль администратора</label>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <input type="text" class="order-input" id="adminLoginIdInput" name="fb_gate_id" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Логин / почта (опц. для OWNER)" style="max-width:250px;" />
-            <input type="password" class="order-input" id="adminPinInput" name="fb_gate_key" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Индивидуальный пароль" style="max-width:220px;" />
+            <input type="password" class="order-input" id="adminPinInput" placeholder="Пароль" style="max-width:220px;" />
             <button type="button" class="pill-btn pill-primary" id="adminUnlockBtn" style="flex:0 0 auto; padding:10px 22px;">Войти</button>
           </div>
         </div>
 
         <div id="adminContent" style="display:none;">
+          <div id="admLivePresence" class="server-status" style="margin:0 0 12px 2px;"><span class="server-dot online"></span><span>LIVE · Подключение…</span></div>
+          <div class="section" id="admActivitySection">
+            <div class="section-title">Последние события</div>
+            <div id="admActivityFeed" class="admin-orders-list" style="max-height:190px;"><div class="auth-hint">Загрузка событий…</div></div>
+          </div>
           <div class="section">
             <div class="admin-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
               <div class="admin-stat">
@@ -2342,35 +2118,6 @@
                 <button type="button" class="pill-btn pill-secondary" id="admResetBtn">Сбросить</button>
                 <button type="button" class="pill-btn pill-secondary" id="admLockBtn">Выйти</button>
               </div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Моё досье и команда админов</div>
-            <div class="glass-tile" style="padding:16px; display:flex; flex-direction:column; gap:10px;">
-              <div class="adm-row">
-                <input type="text" class="order-input" id="admSelfTag" placeholder="Мой тег (OWNER)" maxlength="16" />
-                <input type="color" id="admSelfTagColor" value="#22c55e" style="height:40px; width:56px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:transparent; cursor:pointer;" />
-                <input type="email" class="order-input" id="admSelfEmail" placeholder="Моя почта админа" />
-              </div>
-              <textarea class="adm-textarea" id="admSelfBio" placeholder="Описание профиля (видно всем в досье)"></textarea>
-              <div class="adm-row">
-                <input type="password" class="order-input" id="admSelfCurrPass" autocomplete="current-password" placeholder="Текущий пароль" />
-                <input type="password" class="order-input" id="admSelfNewPass" autocomplete="new-password" placeholder="Новый личный пароль (от 6)" />
-                <button type="button" class="pill-btn pill-primary" id="admSelfSaveBtn" style="flex:0 0 auto;">Сохранить досье</button>
-              </div>
-              <div id="admAddStaffWrap" style="border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
-                <strong style="font-size:13px; color:#fff; display:block; margin-bottom:8px;">Добавить админа со своим паролем (только OWNER)</strong>
-                <div class="adm-row">
-                  <input type="text" class="order-input" id="admNewName" placeholder="Ник админа" maxlength="32" />
-                  <input type="password" class="order-input" id="admNewPass" autocomplete="new-password" placeholder="Личный пароль (от 6)" />
-                  <input type="text" class="order-input" id="admNewTag" placeholder="Тег (MOD / DEV)" maxlength="16" />
-                  <input type="color" id="admNewTagColor" value="#38bdf8" style="height:40px; width:52px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:transparent; cursor:pointer;" />
-                </div>
-                <input type="text" class="order-input" id="admNewBio" placeholder="Описание (био)" style="margin-top:8px;" />
-                <button type="button" class="pill-btn pill-primary" id="admAddStaffBtn" style="margin-top:8px; width:auto; padding:9px 18px;">Добавить администратора</button>
-              </div>
-              <div id="admStaffList"></div>
             </div>
           </div>
 
@@ -2978,6 +2725,10 @@
       let registeredUsers = [];
       let adminToken = '';
       let serverOnline = false;
+      let liveEventSource = null;
+      let liveRole = '';
+      let liveConnectGeneration = 0;
+      let liveReconnectTimer = null;
       let admRevFilter = 'all';
 
       try {
@@ -3015,6 +2766,7 @@
             if (data.googleClientId) initRealGoogleAuth(data.googleClientId);
             const noticeBox=document.getElementById('publicAnnouncements'); if(noticeBox && data.announcements?.length){noticeBox.style.display='block';noticeBox.innerHTML=data.announcements.map(a=>`<div class="ticket-card">✦ ${escHtml(a.text)}</div>`).join('');}
             await restoreUserSession();
+            if (!liveEventSource) startLiveEvents(googleUserToken ? 'user' : 'visitor');
             return;
           }
         } catch (e) {}
@@ -3241,7 +2993,7 @@
         const img = document.getElementById('accountProfileAvatar');
         const fallback = document.getElementById('accountProfileFallback');
         document.getElementById('accountProfileName').textContent = name;
-        if (window.__fbSetProfileEmail) window.__fbSetProfileEmail(email, googleUser.theme); else document.getElementById('accountProfileEmail').textContent = email;
+        document.getElementById('accountProfileEmail').textContent = email;
         const date = googleUser.createdAt ? new Date(googleUser.createdAt) : null;
         const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' }) : 'не указана';
         document.getElementById('accountProfileMeta').textContent = 'Дата регистрации: ' + dateText + '\nСпособ входа: ' + (String(googleUser.provider || '').includes('Google') ? 'Google' : 'Почта и пароль');
@@ -3283,6 +3035,7 @@
         updateGoogleUI();
         closeAccountModal();
         document.getElementById('siteBlockScreen').style.display = 'none';
+        startLiveEvents(adminToken ? 'admin' : 'user');
       }
 
       function showBlockedScreen(data) {
@@ -3300,6 +3053,7 @@
         googleUserToken = '';
         document.getElementById('siteBlockScreen').style.display = 'none';
         updateGoogleUI();
+        if (liveRole === 'user') startLiveEvents('visitor');
       }
 
       async function restoreUserSession() {
@@ -3308,9 +3062,155 @@
           const response = await fetch('/api/auth/me', { headers: { 'x-user-token': googleUserToken } });
           const data = await response.json().catch(() => ({}));
           if (response.status === 403 && data.banned) { showBlockedScreen(data); return; }
-          if (response.ok && data.user) { googleUser = data.user; updateGoogleUI(); return; }
+          if (response.ok && data.user) { googleUser = data.user; updateGoogleUI(); if (liveRole !== 'admin') startLiveEvents('user'); return; }
         } catch (error) {}
         clearUserSession();
+      }
+
+      async function startLiveEvents(role) {
+        if (!serverOnline) return;
+        const generation = ++liveConnectGeneration;
+        if (liveReconnectTimer) { clearTimeout(liveReconnectTimer); liveReconnectTimer = null; }
+        if (liveEventSource) { liveEventSource.close(); liveEventSource = null; }
+        liveRole = role;
+        const headers = {};
+        if (role === 'admin' && adminToken) headers['x-admin-token'] = adminToken;
+        if (role === 'user' && googleUserToken) headers['x-user-token'] = googleUserToken;
+        try {
+          const ticketResponse = await fetch('/api/events/ticket', { method: 'POST', headers });
+          const ticketData = await ticketResponse.json().catch(() => ({}));
+          if (generation !== liveConnectGeneration) return;
+          if (!ticketResponse.ok || !ticketData.ticket) {
+            if (ticketData.banned) showBlockedScreen(ticketData);
+            return;
+          }
+          const source = new EventSource('/api/events?ticket=' + encodeURIComponent(ticketData.ticket));
+          liveEventSource = source;
+          source.onopen = () => {
+            if (generation !== liveConnectGeneration) return;
+            if (role === 'admin') { refreshAdminOverview(); loadAdminTickets(); loadAdminAnnouncements(); }
+            else { refreshPublicState(); if (role === 'user') loadMyTickets(); }
+          };
+          source.addEventListener('update', async (event) => {
+            let packet;
+            try { packet = JSON.parse(event.data); } catch (_) { return; }
+            const type = packet.type;
+            const data = packet.data || {};
+            if (type === 'admin_session_expired') {
+              adminToken = '';
+              document.getElementById('adminQuickToggle').style.display = 'none';
+              document.getElementById('adminLockBox').style.display = 'block';
+              document.getElementById('adminContent').style.display = 'none';
+              showToast('Сессия администратора истекла. Войдите снова.');
+              startLiveEvents('visitor');
+              return;
+            }
+            if (type === 'connected' || type === 'presence') {
+              const presence = document.getElementById('admLivePresence');
+              if (presence && adminToken) presence.innerHTML = '<span class="server-dot online"></span><span>LIVE · Онлайн: ' + Number(data.online || 0) + '</span>';
+              return;
+            }
+            if (type === 'account_banned') {
+              showBlockedScreen({ banned: true, ...data });
+              showToast('Ваш аккаунт заблокирован администрацией');
+              return;
+            }
+            if (type === 'account_unbanned') {
+              showToast('Блокировка снята. Войдите в аккаунт снова.');
+              clearUserSession();
+              return;
+            }
+            if (type === 'ticket_updated' && role === 'user') {
+              await loadMyTickets();
+              showToast('Получено обновление по вашему обращению');
+              return;
+            }
+            if (role === 'admin') {
+              if (type === 'user_registered') {
+                await refreshAdminOverview();
+                showToast('Новый пользователь: ' + (data.user?.name || data.user?.email || 'регистрация'));
+              } else if (type === 'users_changed') {
+                await refreshAdminOverview();
+                showToast(data.action === 'banned' ? 'Пользователь заблокирован' : 'Пользователь разблокирован');
+              } else if (type === 'ticket_created') {
+                await loadAdminTickets();
+                await refreshAdminOverview();
+                showToast('Новый тикет от ' + (data.ticket?.userName || 'пользователя'));
+              } else if (type === 'ticket_updated') {
+                await loadAdminTickets();
+                await refreshAdminOverview();
+                showToast('Тикет обновлён');
+              } else if (type === 'order_created') {
+                await refreshAdminOverview();
+                showToast('Поступила новая заявка');
+              } else if (type === 'orders_updated' || type === 'reviews_updated') {
+                await refreshAdminOverview();
+              } else if (type === 'settings_updated') {
+                if (data.settings) siteSettings = { ...siteSettings, ...data.settings };
+                applySettings();
+                showToast('Настройки сайта изменены');
+              } else if (type === 'announcements_updated') {
+                await loadAdminAnnouncements();
+                await refreshAdminOverview();
+                await refreshPublicState();
+                showToast('Объявления обновлены');
+              }
+            } else if (type === 'settings_updated' || type === 'announcements_updated' || type === 'reviews_updated') {
+              await refreshPublicState();
+            }
+          });
+          source.onerror = () => {
+            if (generation !== liveConnectGeneration) return;
+            source.close();
+            if (liveEventSource === source) liveEventSource = null;
+            liveReconnectTimer = setTimeout(() => startLiveEvents(liveRole), 3500);
+          };
+        } catch (_) {
+          if (generation === liveConnectGeneration) liveReconnectTimer = setTimeout(() => startLiveEvents(liveRole), 5000);
+        }
+      }
+
+      function renderAdminActivity(items) {
+        const box = document.getElementById('admActivityFeed');
+        if (!box) return;
+        const rows = (items || []).slice(0, 12);
+        box.innerHTML = rows.length ? rows.map(item => `<div class="admin-order-item"><div><strong style="color:#fff;">${escHtml(item.text || 'Событие')}</strong><br><small style="color:var(--text-tertiary);">${item.at ? new Date(item.at).toLocaleString('ru-RU') : ''}</small></div><span class="user-state-tag">${escHtml(item.type || 'event')}</span></div>`).join('') : '<div class="auth-hint">Пока нет событий.</div>';
+      }
+
+      async function refreshAdminOverview() {
+        if (!adminToken) return;
+        try {
+          const response = await fetch('/api/admin/overview', { headers: { 'x-admin-token': adminToken } });
+          if (response.status === 401) { showToast('Сессия администратора истекла'); return; }
+          if (!response.ok) return;
+          const data = await response.json();
+          registeredUsers = Array.isArray(data.users) ? data.users : registeredUsers;
+          savedOrders = Array.isArray(data.orders) ? data.orders : savedOrders;
+          reviews = Array.isArray(data.reviews) ? data.reviews : reviews;
+          renderAdminUsers();
+          renderAdminPanel();
+          renderAdminActivity(data.activity || []);
+          const presence = document.getElementById('admLivePresence');
+          if (presence) presence.innerHTML = '<span class="server-dot online"></span><span>LIVE · Активных сессий: ' + Number(data.online || 0) + '</span>';
+        } catch (_) {}
+      }
+
+      async function refreshPublicState() {
+        try {
+          const response = await fetch('/api/state');
+          if (!response.ok) return;
+          const data = await response.json();
+          if (data.settings) siteSettings = { ...siteSettings, ...data.settings };
+          if (Array.isArray(data.reviews)) reviews = data.reviews;
+          applySettings();
+          renderPublicReviews();
+          const noticeBox = document.getElementById('publicAnnouncements');
+          if (noticeBox) {
+            const announcements = data.announcements || [];
+            noticeBox.style.display = announcements.length ? 'block' : 'none';
+            noticeBox.innerHTML = announcements.map(a => '<div class="ticket-card">✦ ' + escHtml(a.text) + '</div>').join('');
+          }
+        } catch (_) {}
       }
 
       async function submitAccountAuth() {
@@ -3567,20 +3467,13 @@
         persistLocal(); renderAdminPanel();
       });
 
-      async function checkSecretAdminRoute() {
+      function checkSecretAdminRoute() {
+        const h = (window.location.hash || '').toLowerCase();
         applyMaintenanceUI();
-        // Админка открывается ТОЛЬКО по уникальному секретному пути (ADMIN_PATH на сервере)
-        // или если у пользователя уже подтверждён действительный токен админа.
-        try {
-          const r = await fetch('/api/gate-check?path=' + encodeURIComponent(window.location.pathname));
-          if (r.ok) {
-            const d = await r.json();
-            if (d.isGate) {
-              switchView('admin');
-              renderAdminPanel();
-            }
-          }
-        } catch (_) {}
+        if (h === '#owner') {
+          switchView('admin');
+          renderAdminPanel();
+        }
       }
       window.addEventListener('hashchange', checkSecretAdminRoute);
 
@@ -3595,7 +3488,7 @@
           const res = await fetch('/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier: (document.getElementById('adminLoginIdInput')?.value || '').trim(), password: pin }),
+            body: JSON.stringify({ password: pin }),
           });
           if (res.status === 429) {
             showToast('Слишком много попыток. Подождите 15 минут');
@@ -3607,7 +3500,7 @@
           }
           if (!res.ok) { showToast('Неверный пароль'); return; }
           const data = await res.json();
-          adminToken = data.token; try { localStorage.setItem('fb_admin_token', adminToken); } catch(_) {} if (data.admin) window.__fbCurrentAdmin = data.admin; if (Array.isArray(data.admins)) window.__fbAdmins = data.admins; if (window.__fbSyncAdminUi) window.__fbSyncAdminUi();
+          adminToken = data.token;
           if (Array.isArray(data.orders)) savedOrders = data.orders;
           if (Array.isArray(data.reviews)) reviews = data.reviews;
           if (Array.isArray(data.users)) registeredUsers = data.users;
@@ -3619,14 +3512,16 @@
           renderPublicReviews();
           renderAdminPanel();
           document.getElementById('adminQuickToggle').style.display = 'block';
+          startLiveEvents('admin');
+          refreshAdminOverview();
           loadAdminTickets(); loadAdminAnnouncements();
-          showToast('Админ-панель открыта');
+          showToast('Админ-панель открыта · LIVE');
         } catch (e) {
           showToast('Ошибка соединения с сервером');
         }
       }
 
-      document.getElementById('adminQuickToggle').addEventListener('click', () => { if (!adminToken) return; switchView('admin'); renderAdminPanel(); });
+      document.getElementById('adminQuickToggle').addEventListener('click', () => { if (!adminToken) return; location.hash = '#owner'; switchView('admin'); });
       document.getElementById('adminUnlockBtn').addEventListener('click', tryAdminLogin);
       document.getElementById('adminPinInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') tryAdminLogin();
@@ -3638,7 +3533,8 @@
             await fetch('/api/logout', { method: 'POST', headers: { 'x-admin-token': adminToken } });
           } catch (e) {}
         }
-        adminToken = ''; window.__fbCurrentAdmin = null; try { localStorage.removeItem('fb_admin_token'); } catch(_) {}
+        adminToken = '';
+        if (liveRole === 'admin') startLiveEvents('visitor');
         document.getElementById('adminQuickToggle').style.display = 'none';
         document.getElementById('adminLockBox').style.display = 'block';
         document.getElementById('adminContent').style.display = 'none';
@@ -3808,367 +3704,6 @@
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(frame);
     })();
-
-    // === FROST BOOST v1.5 Clean Module ===
-    (function() {
-      let emailRevealed = false;
-      window.__fbRawEmail = '';
-      window.__fbAdmins = window.__fbAdmins || [];
-      window.__fbCurrentAdmin = window.__fbCurrentAdmin || null;
-      let selectedSlug = 'uninp';
-      let sseSource = null;
-
-      function esc(s) {
-        return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-      }
-      function maskMail(str) {
-        const s = String(str || '').trim();
-        const at = s.indexOf('@');
-        if (at <= 0) return '•••@•••';
-        return s.slice(0, 1) + '•••' + s.slice(at);
-      }
-      function setProfMsg(text, isErr) {
-        const el = document.getElementById('fbProfileMsg');
-        if (!el) return;
-        el.textContent = text || '';
-        el.classList.toggle('err', Boolean(isErr));
-      }
-      function applyTheme(t) {
-        const valid = ['frost-glass', 'arctic-neon', 'obsidian-ice', 'aurora-mint', 'crimson-zero'];
-        const theme = valid.includes(t) ? t : 'frost-glass';
-        document.documentElement.setAttribute('data-theme', theme);
-        try { localStorage.setItem('fb_theme', theme); } catch (_) {}
-        document.querySelectorAll('[data-fb-theme]').forEach((b) => b.classList.toggle('active', b.dataset.fbTheme === theme));
-      }
-
-      function renderEmailText() {
-        const el = document.getElementById('accountProfileEmail');
-        const svg = document.getElementById('accountEmailEyeSvg');
-        if (!el) return;
-        el.classList.toggle('fb-email-blur', !emailRevealed);
-        if (window.__fbRawEmail) {
-          el.textContent = emailRevealed ? window.__fbRawEmail : maskMail(window.__fbRawEmail);
-        }
-        if (svg) {
-          svg.innerHTML = emailRevealed
-            ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
-            : '<path d="M17.94 17.94A10.94 10.94 0 0112 20c-7 0-11-8-11-8a21.77 21.77 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a21.85 21.85 0 01-2.16 3.19"/><path d="M14.12 14.12a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
-        }
-      }
-
-      window.__fbSetProfileEmail = function(email, theme) {
-        window.__fbRawEmail = String(email || '');
-        renderEmailText();
-        if (theme) applyTheme(theme);
-      };
-
-      const savedTheme = (function(){ try { return localStorage.getItem('fb_theme'); } catch(_) { return null; } })();
-      if (savedTheme) applyTheme(savedTheme);
-
-      const eyeBtn = document.getElementById('accountEmailEyeBtn');
-      if (eyeBtn) {
-        eyeBtn.addEventListener('click', () => {
-          emailRevealed = !emailRevealed;
-          renderEmailText();
-        });
-      }
-
-      document.querySelectorAll('[data-fb-theme]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const theme = btn.dataset.fbTheme;
-          applyTheme(theme);
-          setProfMsg('Тема применена!');
-          const uTok = (function(){ try { return localStorage.getItem('frost_user_token') || ''; } catch(_) { return ''; } })();
-          if (uTok) {
-            try { await fetch('/api/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + uTok }, body: JSON.stringify({ theme }) }); } catch(_) {}
-          }
-          const aTok = (function(){ try { return localStorage.getItem('fb_admin_token') || ''; } catch(_) { return ''; } })();
-          if (aTok && window.__fbCurrentAdmin) {
-            try { await fetch('/api/admin/me/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-admin-token': aTok }, body: JSON.stringify({ theme }) }); } catch(_) {}
-          }
-        });
-      });
-
-      const profSave = document.getElementById('profileSecuritySaveBtn');
-      if (profSave) {
-        profSave.addEventListener('click', async () => {
-          const email = document.getElementById('profileNewEmail').value.trim();
-          const currentPassword = document.getElementById('profileCurrPass').value;
-          const newPassword = document.getElementById('profileNewPass').value;
-          const uTok = (function(){ try { return localStorage.getItem('frost_user_token') || ''; } catch(_) { return ''; } })();
-          if (!uTok) { setProfMsg('Войдите в аккаунт.', true); return; }
-          if (!email && !newPassword) { setProfMsg('Введите новую почту или пароль.', true); return; }
-          setProfMsg('Сохранение...');
-          try {
-            const r = await fetch('/api/profile', {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + uTok },
-              body: JSON.stringify({ ...(email ? { email } : {}), ...(newPassword ? { currentPassword, newPassword } : {}) })
-            });
-            const d = await r.json();
-            if (!r.ok) { setProfMsg(d.error || 'Ошибка сохранения', true); return; }
-            if (d.token) try { localStorage.setItem('frost_user_token', d.token); } catch(_) {}
-            if (d.user && d.user.email) {
-              window.__fbRawEmail = d.user.email;
-              renderEmailText();
-            }
-            document.getElementById('profileNewEmail').value = '';
-            document.getElementById('profileCurrPass').value = '';
-            document.getElementById('profileNewPass').value = '';
-            setProfMsg('Сохранено без перезагрузки!');
-          } catch (_) { setProfMsg('Ошибка соединения с сервером.', true); }
-        });
-      }
-
-      // Public Admin Dossier Modal
-      function renderDossierModal() {
-        const list = window.__fbAdmins || [];
-        const pills = document.getElementById('fbStaffPills');
-        pills.innerHTML = '';
-        list.forEach((a) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'fb-staff-pill';
-          if (a.slug === selectedSlug) b.style.borderColor = a.tagColor || '#22c55e';
-          b.innerHTML = esc(a.name) + ' <strong style="color:' + esc(a.tagColor || '#38bdf8') + ';">' + esc(a.tag || 'STAFF') + '</strong>';
-          b.onclick = () => { selectedSlug = a.slug; renderDossierModal(); };
-          pills.appendChild(b);
-        });
-        const adm = list.find((a) => a.slug === selectedSlug) || list[0];
-        if (!adm) {
-          document.getElementById('fbDosName').textContent = 'Uninp';
-          document.getElementById('fbDosTag').textContent = 'OWNER';
-          document.getElementById('fbDosBio').textContent = 'Главный администратор платформы FROST BOOST.';
-          return;
-        }
-        document.getElementById('fbDossierCard').style.setProperty('--fb-tag-color', adm.tagColor || '#22c55e');
-        document.getElementById('fbDosAvatar').textContent = (adm.name || 'A')[0].toUpperCase();
-        document.getElementById('fbDosName').textContent = adm.name;
-        document.getElementById('fbDosTag').textContent = adm.tag || 'STAFF';
-        document.getElementById('fbDosTag').style.color = adm.tagColor || '#22c55e';
-        document.getElementById('fbDosTag').style.borderColor = adm.tagColor || '#22c55e';
-        document.getElementById('fbDosRole').textContent = adm.role === 'superadmin' ? 'Главный администратор • Уровень 5' : 'Администратор • Уровень 3';
-        document.getElementById('fbDosBio').textContent = adm.bio || 'Сотрудник команды FROST BOOST.';
-      }
-
-      async function loadPublicAdmins() {
-        try {
-          const r = await fetch('/api/admins');
-          if (!r.ok) return;
-          const d = await r.json();
-          if (Array.isArray(d.admins)) window.__fbAdmins = d.admins;
-        } catch (_) {}
-      }
-
-      window.__fbOpenDossier = async function(slug) {
-        await loadPublicAdmins();
-        if (slug) selectedSlug = slug;
-        renderDossierModal();
-        document.getElementById('adminDossierModal').classList.add('open');
-      };
-      document.getElementById('openAdminDossierBtn').addEventListener('click', () => window.__fbOpenDossier());
-      document.getElementById('closeAdminDossierBtn').addEventListener('click', () => document.getElementById('adminDossierModal').classList.remove('open'));
-
-      // Multi-admin editor
-      window.__fbSyncAdminUi = function() {
-        const me = window.__fbCurrentAdmin;
-        if (me) {
-          document.getElementById('admSelfTag').value = me.tag || '';
-          document.getElementById('admSelfTagColor').value = me.tagColor || '#22c55e';
-          document.getElementById('admSelfEmail').value = me.email || '';
-          document.getElementById('admSelfBio').value = me.bio || '';
-          document.getElementById('admAddStaffWrap').style.display = me.role === 'superadmin' ? 'block' : 'none';
-        }
-        const box = document.getElementById('admStaffList');
-        if (box) {
-          box.innerHTML = (window.__fbAdmins || []).map((a) =>
-            '<div class="fb-staff-list-item"><span><strong>' + esc(a.name) + '</strong> <span style="color:' + esc(a.tagColor || '#38bdf8') + ';font-weight:800;">[' + esc(a.tag) + ']</span></span><span style="color:#94a3b8;font-size:12px;">' + (a.role === 'superadmin' ? 'OWNER' : 'Личный пароль') + '</span></div>'
-          ).join('');
-        }
-      };
-
-      document.getElementById('admSelfSaveBtn').addEventListener('click', async () => {
-        const aTok = (function(){ try { return localStorage.getItem('fb_admin_token') || ''; } catch(_) { return ''; } })();
-        if (!aTok) return;
-        const r = await fetch('/api/admin/me/profile', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', 'x-admin-token': aTok },
-          body: JSON.stringify({
-            tag: document.getElementById('admSelfTag').value.trim(),
-            tagColor: document.getElementById('admSelfTagColor').value,
-            email: document.getElementById('admSelfEmail').value.trim(),
-            bio: document.getElementById('admSelfBio').value.trim(),
-            currentPassword: document.getElementById('admSelfCurrPass').value,
-            newPassword: document.getElementById('admSelfNewPass').value
-          })
-        });
-        const d = await r.json();
-        if (!r.ok) { alert(d.error || 'Ошибка'); return; }
-        window.__fbCurrentAdmin = d.admin;
-        window.__fbAdmins = d.admins;
-        document.getElementById('admSelfCurrPass').value = '';
-        document.getElementById('admSelfNewPass').value = '';
-        window.__fbSyncAdminUi();
-      });
-
-      document.getElementById('admAddStaffBtn').addEventListener('click', async () => {
-        const aTok = (function(){ try { return localStorage.getItem('fb_admin_token') || ''; } catch(_) { return ''; } })();
-        if (!aTok) return;
-        const r = await fetch('/api/admin/staff', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-token': aTok },
-          body: JSON.stringify({
-            name: document.getElementById('admNewName').value.trim(),
-            password: document.getElementById('admNewPass').value,
-            tag: document.getElementById('admNewTag').value.trim() || 'MOD',
-            tagColor: document.getElementById('admNewTagColor').value,
-            bio: document.getElementById('admNewBio').value.trim()
-          })
-        });
-        const d = await r.json();
-        if (!r.ok) { alert(d.error || 'Ошибка'); return; }
-        window.__fbAdmins = d.admins;
-        document.getElementById('admNewName').value = '';
-        document.getElementById('admNewPass').value = '';
-        document.getElementById('admNewTag').value = '';
-        document.getElementById('admNewBio').value = '';
-        window.__fbSyncAdminUi();
-      });
-
-      // === Real-Time Global Chat (SSE) ===
-      const chatMsgs = document.getElementById('fbChatMsgs');
-      function appendChatMsg(m) {
-        if (!chatMsgs || document.getElementById('fbmsg-' + m.id)) return;
-        const row = document.createElement('div');
-        row.className = 'fb-chat-msg';
-        row.id = 'fbmsg-' + m.id;
-        const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
-        const tagHtml = m.isAdmin && m.tag ? '<span class="fb-chat-tag" style="color:' + esc(m.tagColor || '#22c55e') + ';">' + esc(m.tag) + '</span>' : '';
-        const delHtml = window.__fbCurrentAdmin ? '<button type="button" class="fb-chat-del" data-del-id="' + esc(m.id) + '" title="Удалить">✕</button>' : '';
-        row.innerHTML =
-          '<div class="fb-chat-msg-head">' +
-            '<span><span class="fb-chat-author" data-slug="' + esc(m.adminSlug || '') + '">' + esc(m.author) + '</span>' + tagHtml + '</span>' +
-            '<span style="color:#64748b;">' + time + ' ' + delHtml + '</span>' +
-          '</div>' +
-          '<div>' + esc(m.text) + '</div>';
-        row.querySelector('.fb-chat-author').onclick = () => { if (m.adminSlug) window.__fbOpenDossier(m.adminSlug); };
-        const delBtn = row.querySelector('[data-del-id]');
-        if (delBtn) delBtn.onclick = async () => {
-          const aTok = (function(){ try { return localStorage.getItem('fb_admin_token') || ''; } catch(_) { return ''; } })();
-          await fetch('/api/admin/chat/' + encodeURIComponent(m.id), { method: 'DELETE', headers: { 'x-admin-token': aTok } });
-        };
-        chatMsgs.appendChild(row);
-        chatMsgs.scrollTop = chatMsgs.scrollHeight;
-      }
-
-      async function initChat() {
-        try {
-          const r = await fetch('/api/chat/messages');
-          if (r.ok) {
-            const d = await r.json();
-            chatMsgs.innerHTML = '';
-            (d.messages || []).forEach(appendChatMsg);
-          }
-        } catch (_) {}
-        if (sseSource) sseSource.close();
-        try {
-          sseSource = new EventSource('/api/chat/stream');
-          sseSource.addEventListener('message', (e) => {
-            try { appendChatMsg(JSON.parse(e.data)); } catch (_) {}
-          });
-          sseSource.addEventListener('delete', (e) => {
-            try {
-              const { id } = JSON.parse(e.data);
-              const node = document.getElementById('fbmsg-' + id);
-              if (node) node.remove();
-            } catch (_) {}
-          });
-        } catch (_) {}
-      }
-
-      document.getElementById('fbChatFab').addEventListener('click', () => {
-        const panel = document.getElementById('fbChatPanel');
-        panel.classList.toggle('open');
-        if (panel.classList.contains('open')) chatMsgs.scrollTop = chatMsgs.scrollHeight;
-      });
-      document.getElementById('fbChatClose').addEventListener('click', () => document.getElementById('fbChatPanel').classList.remove('open'));
-      document.getElementById('fbChatForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const inp = document.getElementById('fbChatInput');
-        const text = inp.value.trim();
-        if (!text) return;
-        inp.value = '';
-        const headers = { 'Content-Type': 'application/json' };
-        const aTok = (function(){ try { return localStorage.getItem('fb_admin_token') || ''; } catch(_) { return ''; } })();
-        const uTok = (function(){ try { return localStorage.getItem('frost_user_token') || ''; } catch(_) { return ''; } })();
-        const devId = (function(){ try { return localStorage.getItem('frost_device_id') || ''; } catch(_) { return ''; } })();
-        if (aTok) headers['x-admin-token'] = aTok;
-        if (uTok) headers['Authorization'] = 'Bearer ' + uTok;
-        if (devId) headers['x-device-id'] = devId;
-        try {
-          await fetch('/api/chat/messages', { method: 'POST', headers, body: JSON.stringify({ text }) });
-        } catch (_) {}
-      });
-
-      // Init on page load
-      (async function initV15() {
-        await loadPublicAdmins();
-        initChat();
-        const savedAdminTok = (function(){ try { return localStorage.getItem('fb_admin_token') || ''; } catch(_) { return ''; } })();
-        if (!savedAdminTok) return;
-        try {
-          const r = await fetch('/api/admin/me', { headers: { 'x-admin-token': savedAdminTok } });
-          if (!r.ok) { try { localStorage.removeItem('fb_admin_token'); } catch(_) {} return; }
-          const d = await r.json();
-          if (d.isAdmin) {
-            window.__fbCurrentAdmin = d.admin;
-            window.__fbAdmins = d.admins || window.__fbAdmins;
-            document.getElementById('adminQuickToggle').style.display = 'block';
-            window.__fbSyncAdminUi();
-          }
-        } catch (_) {}
-      })();
-    })();
   </script>
-
-  <div class="fb-dossier-backdrop" id="adminDossierModal" role="dialog" aria-modal="true" aria-label="Досье администратора">
-    <div class="fb-dossier-card" id="fbDossierCard">
-      <div class="fb-dossier-banner">
-        <div class="fb-dossier-banner-title">FROST BOOST<span>STAFF</span></div>
-        <button type="button" class="fb-dossier-close" id="closeAdminDossierBtn" aria-label="Закрыть">✕</button>
-      </div>
-      <div class="fb-dossier-body">
-        <div class="fb-staff-pills" id="fbStaffPills"></div>
-        <div class="fb-dossier-top">
-          <div class="fb-dossier-avatar" id="fbDosAvatar">U</div>
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong style="font-size:22px;color:#fff;" id="fbDosName">Uninp</strong>
-              <span class="fb-dossier-tag" id="fbDosTag">OWNER</span>
-            </div>
-            <div style="font-size:12px;color:#94a3b8;margin-top:2px;" id="fbDosRole">Главный администратор</div>
-          </div>
-        </div>
-        <p style="font-size:14px;color:#d6e4f0;margin-top:14px;line-height:1.5;" id="fbDosBio">Загрузка...</p>
-        <div class="fb-public-pill">● Публичный профиль • Доступен всем пользователям</div>
-      </div>
-    </div>
-  </div>
-
-  <button type="button" class="fb-chat-fab" id="fbChatFab">
-    <span class="fb-chat-live-dot"></span>
-    Чат LIVE
-  </button>
-  <div class="fb-chat-panel" id="fbChatPanel" aria-label="Общий чат в реальном времени">
-    <div class="fb-chat-head">
-      <span style="display:flex;align-items:center;gap:7px;"><span class="fb-chat-live-dot"></span>Общий чат</span>
-      <button type="button" id="fbChatClose" style="background:none;border:0;color:#94a3b8;cursor:pointer;font-size:16px;">✕</button>
-    </div>
-    <div class="fb-chat-msgs" id="fbChatMsgs"></div>
-    <form class="fb-chat-form" id="fbChatForm">
-      <input class="fb-chat-input" id="fbChatInput" maxlength="400" placeholder="Написать сообщение..." autocomplete="off" />
-      <button type="submit" class="pill-btn pill-primary" style="flex:0 0 auto;padding:8px 14px;">➤</button>
-    </form>
-  </div>
 </body>
 </html>
