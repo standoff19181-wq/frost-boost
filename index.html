@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FROST BOOST — Буст режима «Союзники»</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="bg-wrapper" aria-hidden="true">
+    <img class="bg-image" src="img/bg.jpg" alt="" />
+    <div class="bg-caustic"></div>
+    <div class="bg-atmosphere"></div>
+  </div>
+
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <div class="account-corner">
+    <button type="button" class="acc-pill" id="openAdminBtn" title="Админ-панель" aria-label="Админ-панель">Админ</button>
+  </div>
+  <main class="stage home-mode" id="mainStage">
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active visible" aria-label="Главная">
+      <div class="home-wrap">
+        <h1 class="brand-title">FROST BOOST</h1>
+        <p class="brand-subtitle">Буст режима «Союзники» • <strong>lunatik</strong> &amp; <strong>reallsky</strong></p>
+
+        <nav class="btn-stack" aria-label="Основное меню">
+          <button type="button" class="ios-btn liquid-glass" data-nav="format">
+            <span class="ios-btn-left">
+              <span class="ios-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <line x1="21" y1="12" x2="17" y2="12"></line>
+                  <line x1="7" y1="12" x2="3" y2="12"></line>
+                  <line x1="12" y1="7" x2="12" y2="3"></line>
+                  <line x1="12" y1="21" x2="12" y2="17"></line>
+                </svg>
+              </span>
+              <span>
+                <span class="ios-btn-title">Формат буста</span>
+                <span class="ios-btn-sub">Команда, опции, этапы и сроки</span>
+              </span>
+            </span>
+            <span class="ios-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="ios-btn liquid-glass" data-nav="order">
+            <span class="ios-btn-left">
+              <span class="ios-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+              </span>
+              <span>
+                <span class="ios-btn-title">Безопасность и заказ</span>
+                <span class="ios-btn-sub">Привязка Facebook и заявка</span>
+              </span>
+            </span>
+            <span class="ios-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <a class="ios-btn liquid-glass telegram-glass" href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">
+            <span class="ios-btn-left">
+              <span class="ios-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                </svg>
+              </span>
+              <span>
+                <span class="ios-btn-title">Telegram</span>
+                <span class="ios-btn-sub">@relallskyy1488</span>
+              </span>
+            </span>
+            <span class="ios-chevron" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </span>
+          </a>
+        </nav>
+
+        <div class="quick-strip" aria-label="Быстрый доступ">
+          <button type="button" class="quick-chip" data-nav="gallery">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            Галерея
+          </button>
+          <button type="button" class="quick-chip" data-nav="calc">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            Калькулятор
+          </button>
+          <button type="button" class="quick-chip" data-nav="ranks">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            Звания SO2
+          </button>
+          <button type="button" class="quick-chip" data-nav="reviews">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            Отзывы
+          </button>
+          <button type="button" class="quick-chip" data-nav="faq">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            FAQ
+          </button>
+        </div>
+
+        <p class="home-caption">Оплата звёздами в Telegram • Цена обговаривается индивидуально</p>
+        <div style="margin-top:12px;">
+          <a class="quick-chip" href="https://t.me/Uninp84" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+            Написать владельцу
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: FORMAT -->
+    <section id="view-format" class="view" aria-label="Формат буста">
+      <div class="sheet liquid-glass">
+        <div class="sheet-top">
+          <button type="button" class="ios-back" data-nav="home">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Назад
+          </button>
+          <span class="sheet-step">Всё о бусте</span>
+        </div>
+
+        <h2 class="sheet-title">Формат буста</h2>
+        <p class="sheet-desc">Настройте состав команды, формат игры и дополнительные опции — всё автоматически добавится в заявку.</p>
+
+        <div class="section">
+          <div class="section-title">Кто играет?</div>
+          <div class="grid-3">
+            <div class="glass-tile booster-tile selected" data-booster="Вдвоём (lunatik + reallsky)" role="button" tabindex="0">
+              <div class="booster-avatar">★</div>
+              <div>
+                <div class="booster-name">Вдвоём</div>
+                <div class="booster-sub">Оба бустера</div>
+              </div>
+            </div>
+            <div class="glass-tile booster-tile" data-booster="lunatik" role="button" tabindex="0">
+              <div class="booster-avatar">1</div>
+              <div>
+                <div class="booster-name">lunatik</div>
+                <div class="booster-sub">Напарник</div>
+              </div>
+            </div>
+            <div class="glass-tile booster-tile" data-booster="reallsky" role="button" tabindex="0">
+              <div class="booster-avatar">2</div>
+              <div>
+                <div class="booster-name">reallsky</div>
+                <div class="booster-sub">Напарник</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Вариант прокачки и сроки</div>
+          <div class="segmented" id="variantSegment" data-active="1" role="tablist">
+            <div class="seg-thumb" aria-hidden="true"></div>
+            <button type="button" class="seg-btn active" data-variant="1" role="tab" aria-selected="true">Вариант 1 · 2–8 ч</button>
+            <button type="button" class="seg-btn" data-variant="2" role="tab" aria-selected="false">Вариант 2 · 5–20 ч</button>
+          </div>
+
+          <div class="grid-2">
+            <article class="glass-tile variant-card selected" data-variant="1" tabindex="0" role="button" aria-pressed="true">
+              <div class="variant-head">
+                <span class="variant-index">Вариант 1</span>
+                <span class="variant-pill mint">Максимальная скорость</span>
+              </div>
+              <h3 class="variant-title">Вдвоём на вашем аккаунте</h3>
+              <p class="variant-copy">Мы заходим на ваш аккаунт и вдвоём одновременно поднимаем ранг до согласованной цели.</p>
+              <div class="variant-time">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span>2–8 часов</span>
+              </div>
+              <p class="variant-foot">Два бустера сразу работают над вашим аккаунтом.</p>
+            </article>
+
+            <article class="glass-tile variant-card" data-variant="2" tabindex="0" role="button" aria-pressed="false">
+              <div class="variant-head">
+                <span class="variant-index">Вариант 2</span>
+                <span class="variant-pill">Игра в команде</span>
+              </div>
+              <h3 class="variant-title">Выбор напарника (дуо)</h3>
+              <p class="variant-copy">Вы выбираете себе напарника из нашей команды и вместе играете до обговорённого ранга.</p>
+              <div class="variant-time">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span>5–20 часов</span>
+              </div>
+              <p class="variant-foot">Одному бустеру в соло требуется больше времени.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Дополнительные опции буста</div>
+          <div class="addon-grid" id="addonGrid">
+            <button type="button" class="addon-chip" data-addon="Стрим в Discord">
+              <div>
+                <div class="addon-title">Стрим в Discord</div>
+                <div class="addon-sub">Наблюдайте за матчами вживую</div>
+              </div>
+              <span class="addon-dot"></span>
+            </button>
+            <button type="button" class="addon-chip" data-addon="Отчёты каждые 2 часа">
+              <div>
+                <div class="addon-title">Отчёты каждые 2 часа</div>
+                <div class="addon-sub">Скриншоты прогресса MMR</div>
+              </div>
+              <span class="addon-dot"></span>
+            </button>
+            <button type="button" class="addon-chip" data-addon="Ночной буст">
+              <div>
+                <div class="addon-title">Ночной буст</div>
+                <div class="addon-sub">Работаем пока вы спите</div>
+              </div>
+              <span class="addon-dot"></span>
+            </button>
+            <button type="button" class="addon-chip" data-addon="Помощь с перевязкой Facebook">
+              <div>
+                <div class="addon-title">Помощь с Facebook</div>
+                <div class="addon-sub">Бесплатно в Discord перед стартом</div>
+              </div>
+              <span class="addon-dot"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Этапы выполнения заказа</div>
+          <div class="timeline-steps" id="timelineSteps">
+            <button type="button" class="t-step active" data-step="0">1. Заявка</button>
+            <button type="button" class="t-step" data-step="1">2. Facebook</button>
+            <button type="button" class="t-step" data-step="2">3. Скины</button>
+            <button type="button" class="t-step" data-step="3">4. Буст</button>
+            <button type="button" class="t-step" data-step="4">5. Готово</button>
+          </div>
+          <div class="t-detail" id="timelineDetail"></div>
+        </div>
+
+        <div class="sheet-footer">
+          <span class="footer-caption" id="selectedSummary">Вариант 1 (2–8 ч) • Вдвоём (lunatik + reallsky)</span>
+          <button type="button" class="pill-btn pill-primary" data-nav="order" style="flex:0 0 auto; padding: 11px 22px;">Перейти к заказу</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: GALLERY -->
+    <section id="view-gallery" class="view" aria-label="Галерея результатов">
+      <div class="sheet liquid-glass">
+        <div class="sheet-top">
+          <button type="button" class="ios-back" data-nav="home">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Назад
+          </button>
+          <span class="sheet-step">Результаты</span>
+        </div>
+
+        <h2 class="sheet-title">Галерея</h2>
+        <p class="sheet-desc">Реальные скриншоты рангов и статистики. Нажмите на любой снимок, чтобы открыть его во весь экран.</p>
+
+        <div class="filter-row" role="group" aria-label="Фильтр галереи">
+          <button type="button" class="filter-pill active" data-filter="all">Все (3)</button>
+          <button type="button" class="filter-pill" data-filter="legend">The Legend</button>
+          <button type="button" class="filter-pill" data-filter="profile">Профиль</button>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid">
+          <article class="glass-tile gallery-card" data-category="legend" data-index="0" role="button" tabindex="0">
+            <div class="gallery-thumb">
+              <img src="img/gallery_1.jpg" alt="Ранг THE LEGEND — 2109 MMR" />
+              <span class="gallery-badge">+20 MMR</span>
+            </div>
+            <div class="gallery-title">THE LEGEND — 2109 MMR</div>
+            <div class="gallery-desc">Результат матча +15, разница в раундах +4, превосходство в команде +1.</div>
+          </article>
+
+          <article class="glass-tile gallery-card" data-category="profile" data-index="1" role="button" tabindex="0">
+            <div class="gallery-thumb">
+              <img src="img/gallery_2.jpg" alt="Профиль игрока — Сезон 12" />
+              <span class="gallery-badge">68% побед</span>
+            </div>
+            <div class="gallery-title">Профиль — Сезон 12</div>
+            <div class="gallery-desc">Союзники: ELITE (1877 MMR). 40 побед / 19 поражений, 332 матча, 209 ч в игре.</div>
+          </article>
+
+          <article class="glass-tile gallery-card" data-category="legend" data-index="2" role="button" tabindex="0">
+            <div class="gallery-thumb">
+              <img src="img/gallery_3.jpg" alt="Ранг THE LEGEND — 2214 MMR" />
+              <span class="gallery-badge">+22 MMR</span>
+            </div>
+            <div class="gallery-title">THE LEGEND — 2214 MMR</div>
+            <div class="gallery-desc">Результат матча +15, разница в раундах +4, превосходство в команде +3.</div>
+          </article>
+        </div>
+
+        <div class="sheet-footer">
+          <span class="footer-caption">Свежие отчёты в канале: <a href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">@relallskyy1488</a></span>
+          <button type="button" class="pill-btn pill-primary" data-nav="order" style="flex:0 0 auto; padding: 11px 22px;">Заказать буст</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CALCULATOR -->
+    <section id="view-calc" class="view" aria-label="Калькулятор MMR и рангов">
+      <div class="sheet liquid-glass">
+        <div class="sheet-top">
+          <button type="button" class="ios-back" data-nav="home">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Назад
+          </button>
+          <span class="sheet-step">Калькулятор</span>
+        </div>
+
+        <h2 class="sheet-title">Оценка ранга и побед</h2>
+        <p class="sheet-desc">Расчёт ведётся с учётом реального темпа +20–22 MMR за победу из ваших скриншотов.</p>
+
+        <div class="preset-row" aria-label="Быстрые цели">
+          <button type="button" class="filter-pill" data-preset="1286,1877">Gold → Elite</button>
+          <button type="button" class="filter-pill" data-preset="1500,2109">Ranger → Legend</button>
+          <button type="button" class="filter-pill" data-preset="1877,2214">Elite → Legend</button>
+        </div>
+
+        <div class="glass-tile calc-panel">
+          <div class="rank-bridge">
+            <div class="rank-node">
+              <span class="rank-tag">Сейчас</span>
+              <span class="rank-name" id="curRankName">Gold</span>
+            </div>
+            <div class="rank-line">
+              <div class="rank-line-fill" id="rankLineFill" style="width: 45%;"></div>
+            </div>
+            <div class="rank-node right">
+              <span class="rank-tag">Цель</span>
+              <span class="rank-name legend" id="tgtRankName">Elite</span>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Текущий MMR</span>
+              <span class="slider-val" id="curMmrVal">1200 MMR</span>
+            </div>
+            <input type="range" id="curMmr" min="500" max="2400" step="10" value="1200" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Желаемый MMR</span>
+              <span class="slider-val" id="targetMmrVal">1877 MMR</span>
+            </div>
+            <input type="range" id="targetMmr" min="600" max="2600" step="10" value="1877" />
+          </div>
+
+          <div class="calc-stats">
+            <div class="stat-box">
+              <div class="stat-label">Прирост</div>
+              <div class="stat-value accent" id="deltaMmr">+677</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Побед (по +21)</div>
+              <div class="stat-value purple" id="estWins">~32</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Вариант 1</div>
+              <div class="stat-value mint" id="estFast">~4–8 ч</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Вариант 2</div>
+              <div class="stat-value" id="estDuo">~9–16 ч</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet-footer">
+          <span class="footer-caption">Данные автоматически переносятся в генератор заявки.</span>
+          <button type="button" class="pill-btn pill-primary" data-nav="order" style="flex:0 0 auto; padding: 11px 22px;">Оформить заявку</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SAFETY & ORDER -->
+    <section id="view-order" class="view" aria-label="Безопасность и заказ">
+      <div class="sheet liquid-glass">
+        <div class="sheet-top">
+          <button type="button" class="ios-back" data-nav="home">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Назад
+          </button>
+          <span class="sheet-step">Защита и заказ</span>
+        </div>
+
+        <h2 class="sheet-title">Безопасность и заказ</h2>
+        <p class="sheet-desc">Проверьте готовность аккаунта и отправьте готовую заявку напрямую в Telegram.</p>
+
+                <div class="stars-card">
+          <div class="stars-left">
+            <div class="stars-icon">★</div>
+            <div>
+              <div class="stars-title">Оплата звёздами в Telegram</div>
+              <div class="stars-sub">Цена обговаривается индивидуально — напишите владельцу для расчёта.</div>
+            </div>
+          </div>
+          <a class="pill-btn pill-primary" href="https://t.me/Uninp84" target="_blank" rel="noopener noreferrer" style="flex:0 0 auto; padding:9px 16px;">Написать владельцу</a>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Правила безопасности</div>
+          <div class="ios-group">
+            <div class="ios-row">
+              <div class="row-icon amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              </div>
+              <div>
+                <div class="row-title">Без дорогого инвентаря</div>
+                <div class="row-desc">Мы не принимаем аккаунты с дорогим инвентарём. Заранее перенесите ценные скины и голду на второй аккаунт (твинк).</div>
+              </div>
+            </div>
+
+            <div class="ios-row">
+              <div class="row-icon mint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+              </div>
+              <div>
+                <div class="row-title">Только привязка Facebook</div>
+                <div class="row-desc">Работаем исключительно через привязку аккаунта к Facebook — прозрачная и безопасная передача доступа.</div>
+              </div>
+            </div>
+
+            <div class="ios-row">
+              <div class="row-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              </div>
+              <div>
+                <div class="row-title">Бесплатная помощь в Discord</div>
+                <div class="row-desc">Если вы впервые делаете перевязку, мы бесплатно поможем в Discord перевязать аккаунт на Facebook.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span>Готовность аккаунта (<span id="checkCount">0/4</span>)</span>
+            <span class="ready-badge" id="readyBadge">Нужна подготовка</span>
+          </div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="checkProgress"></div></div>
+          <div class="ios-group" id="checklist">
+            <div class="check-row" data-check="0" role="checkbox" aria-checked="false" tabindex="0">
+              <div class="check-box"></div>
+              <div class="row-title" style="margin:0;">Перенёс дорогие скины и голду на твинк</div>
+            </div>
+            <div class="check-row" data-check="1" role="checkbox" aria-checked="false" tabindex="0">
+              <div class="check-box"></div>
+              <div class="row-title" style="margin:0;">Аккаунт привязан к Facebook</div>
+            </div>
+            <div class="check-row" data-check="2" role="checkbox" aria-checked="false" tabindex="0">
+              <div class="check-box"></div>
+              <div class="row-title" style="margin:0;">Выбран формат буста и команда</div>
+            </div>
+            <div class="check-row" data-check="3" role="checkbox" aria-checked="false" tabindex="0">
+              <div class="check-box"></div>
+              <div class="row-title" style="margin:0;">Готов написать бустеру в Telegram</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Генератор заявки в Telegram</div>
+          <input type="text" class="order-input" id="orderComment" placeholder="Комментарий (например: удобное время, пожелания)" />
+          <div class="order-preview" id="orderPreview"></div>
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="pill-btn pill-primary" id="copyOrderBtn" style="flex:0 0 auto; padding:10px 20px;">Скопировать и сохранить</button>
+            <a class="pill-btn pill-secondary" id="sendUninp" href="https://t.me/Uninp84" target="_blank" rel="noopener noreferrer">Отправить @Uninp84</a>
+            <a class="pill-btn pill-secondary" id="sendLunatik" href="https://t.me/lunnattikk" target="_blank" rel="noopener noreferrer">Отправить @lunnattikk</a>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Прямые контакты</div>
+          <div class="grid-2">
+            <div class="glass-tile contact-tile">
+              <div>
+                <div class="contact-handle">@Uninp84</div>
+                <div class="contact-sub">Заказ буста и все вопросы</div>
+              </div>
+              <div class="contact-btns">
+                <a class="pill-btn pill-primary" href="https://t.me/Uninp84" target="_blank" rel="noopener noreferrer">Написать</a>
+                <button type="button" class="pill-btn pill-secondary" data-copy="@Uninp84">Копировать</button>
+              </div>
+            </div>
+
+            <div class="glass-tile contact-tile">
+              <div>
+                <div class="contact-handle">@lunnattikk</div>
+                <div class="contact-sub">Заказ буста и все вопросы</div>
+              </div>
+              <div class="contact-btns">
+                <a class="pill-btn pill-primary" href="https://t.me/lunnattikk" target="_blank" rel="noopener noreferrer">Написать</a>
+                <button type="button" class="pill-btn pill-secondary" data-copy="@lunnattikk">Копировать</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet-footer">
+          <span class="footer-caption">Telegram-канал: <a href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">@relallskyy1488</a></span>
+          <button type="button" class="pill-btn pill-secondary" data-copy="@relallskyy1488">Скопировать канал</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: FAQ -->
+    <section id="view-faq" class="view" aria-label="Частые вопросы">
+      <div class="sheet liquid-glass">
+        <div class="sheet-top">
+          <button type="button" class="ios-back" data-nav="home">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Назад
+          </button>
+          <span class="sheet-step">Помощь</span>
+        </div>
+
+        <h2 class="sheet-title">Частые вопросы</h2>
+        <p class="sheet-desc">Короткие ответы о безопасности, сроках и порядке работы.</p>
+
+        <div class="ios-group" id="faqList">
+          <div class="faq-item open">
+            <button type="button" class="faq-q">
+              <span>Какой вариант буста выбрать?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-a">Если важна скорость — выбирайте Вариант 1 (2–8 часов, мы вдвоём играем на аккаунте). Если хотите играть сами вместе с бустером — подойдёт Вариант 2 (5–20 часов с выбранным напарником).</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q">
+              <span>Зачем убирать скины и голду на твинк?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-a">Мы не берём аккаунты с дорогим инвентарём ради вашей же безопасности. Перед стартом переведите скины и голду на дополнительный аккаунт.</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q">
+              <span>Я не умею перевязывать аккаунт на Facebook. Поможете?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-a">Да. Напишите в Telegram @Uninp84 или @lunnattikk — мы бесплатно созвонимся в Discord и пошагово поможем выполнить перевязку.</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q">
+              <span>Можно ли смотреть за процессом буста?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-a">Да — в разделе «Формат буста» можно включить опции «Стрим в Discord» и «Отчёты каждые 2 часа», они сразу добавятся в заявку.</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q">
+              <span>Где следить за новостями и отчётами?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="faq-a">Все актуальные новости и результаты публикуются в нашем Telegram-канале: t.me/relallskyy1488.</div>
+          </div>
+        </div>
+
+        <div class="sheet-footer">
+          <span class="footer-caption">Остались вопросы? Напишите @Uninp84 или @lunnattikk.</span>
+          <button type="button" class="pill-btn pill-primary" data-nav="order" style="flex:0 0 auto; padding: 11px 22px;">Перейти к заказу</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: CS RANKS TABLE -->
+    <section id="view-ranks" class="view" aria-label="Таблица званий Standoff 2">
+      <div class="sheet liquid-glass">
+        <div class="sheet-top">
+          <button type="button" class="ios-back" data-nav="home">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Назад
+          </button>
+          <span class="sheet-step">Standoff 2 • 18 званий</span>
+        </div>
+
+        <h2 class="sheet-title">Таблица званий Standoff 2</h2>
+        <p class="sheet-desc">Нажмите на своё текущее звание и на желаемое — выбор автоматически подставится в готовую заявку для Telegram.</p>
+
+        <div class="segmented" id="csPickMode" data-active="1" role="tablist">
+          <div class="seg-thumb" aria-hidden="true"></div>
+          <button type="button" class="seg-btn active" data-pick-mode="current" role="tab" aria-selected="true">1. Моё звание</button>
+          <button type="button" class="seg-btn" data-pick-mode="target" role="tab" aria-selected="false">2. Какое хочу</button>
+        </div>
+
+        <div class="rank-summary-bar">
+          <div class="rank-pick-box active-pick" id="curRankBox">
+            <div id="curCsBadge"></div>
+            <div class="rank-pick-meta">
+              <span class="rank-pick-label">Моё звание</span>
+              <span class="rank-pick-name" id="curCsName">Gold III</span>
+            </div>
+          </div>
+          <div class="rank-steps-pill" id="csStepsPill">+7 званий</div>
+          <div class="rank-pick-box right" id="tgtRankBox">
+            <div class="rank-pick-meta">
+              <span class="rank-pick-label">Хочу</span>
+              <span class="rank-pick-name" id="tgtCsName">The Legend</span>
+            </div>
+            <div id="tgtCsBadge"></div>
+          </div>
+        </div>
+
+        <div class="cs-table-wrap">
+          <table class="cs-table" aria-label="Таблица всех 18 званий Standoff 2">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Значок</th>
+                <th>Звание</th>
+                <th>MMR</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody id="csTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="sheet-footer">
+          <span class="footer-caption" id="csFooterNote">Выбрано: Gold III → The Legend</span>
+          <button type="button" class="pill-btn pill-primary" data-nav="order" style="flex:0 0 auto; padding: 11px 22px;">Передать в заявку</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 7: DEMO REVIEWS -->
+    <section id="view-reviews" class="view" aria-label="Демо-примеры отзывов">
+      <div class="sheet liquid-glass">
+        <div class="sheet-top">
+          <button type="button" class="ios-back" data-nav="home">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Назад
+          </button>
+          <span class="sheet-step">Демо-раздел</span>
+        </div>
+
+        <h2 class="sheet-title">Отзывы</h2>
+        <p class="sheet-desc">Макет блока отзывов для предпросмотра верстки и стиля карточек.</p>
+
+        <div class="demo-banner" role="note">
+          <span>Демонстрационные тексты для примера дизайна (не являются реальными отзывами клиентов). Перед публикацией замените их на настоящие отзывы из канала.</span>
+        </div>
+
+        <div class="reviews-grid" id="publicReviewsGrid"></div>
+
+        <div class="sheet-footer">
+          <span class="footer-caption">Актуальный канал: <a href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">@relallskyy1488</a></span>
+          <a class="pill-btn pill-primary" href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer" style="flex:0 0 auto; padding: 11px 22px;">Открыть Telegram-канал</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 8: ADMIN PANEL -->
+    <section id="view-admin" class="view" aria-label="Админ-панель">
+      <div class="sheet liquid-glass">
+        <div class="sheet-top">
+          <button type="button" class="ios-back" data-nav="home">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Назад
+          </button>
+          <span class="server-status" id="serverStatusBadge">
+            <span class="server-dot" id="serverDot"></span>
+            <span id="serverStatusText">Предпросмотр</span>
+          </span>
+        </div>
+
+        <h2 class="sheet-title">Админ-панель</h2>
+        <p class="sheet-desc">Управление отзывами, заявками и настройками сайта. При запуске через <code>server.js</code> на хостинге все изменения сохраняются на сервере.</p>
+
+        <div id="adminLockBox" class="glass-tile" style="padding:20px;">
+          <label class="admin-label" for="adminPinInput">Введите пароль администратора (в демо/предпросмотре: 2026)</label>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="password" class="order-input" id="adminPinInput" placeholder="Пароль" style="max-width:220px;" />
+            <button type="button" class="pill-btn pill-primary" id="adminUnlockBtn" style="flex:0 0 auto; padding:10px 22px;">Войти</button>
+          </div>
+        </div>
+
+        <div id="adminContent" style="display:none;">
+          <div class="section">
+            <div class="admin-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+              <div class="admin-stat">
+                <div class="stat-label">Всего отзывов</div>
+                <div class="admin-stat-num" id="admReviewTotal">0</div>
+              </div>
+              <div class="admin-stat">
+                <div class="stat-label">Помечено / на проверке</div>
+                <div class="admin-stat-num" id="admReviewPending" style="color:var(--ios-amber);">0</div>
+              </div>
+              <div class="admin-stat">
+                <div class="stat-label">Заявок</div>
+                <div class="admin-stat-num" id="admOrderCount" style="color:var(--ios-mint);">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Добавить отзыв</div>
+            <div class="glass-tile" style="padding:16px; display:flex; flex-direction:column; gap:10px;">
+              <textarea class="adm-textarea" id="newRevText" placeholder="Текст отзыва"></textarea>
+              <div class="adm-row">
+                <select class="adm-select" id="newRevStars">
+                  <option value="5">★★★★★ (5)</option>
+                  <option value="4">★★★★☆ (4)</option>
+                  <option value="3">★★★☆☆ (3)</option>
+                  <option value="2">★★☆☆☆ (2)</option>
+                  <option value="1">★☆☆☆☆ (1)</option>
+                </select>
+                <input type="text" class="order-input" id="newRevMeta" placeholder="Подпись (например: Вариант 1)" style="flex:1; min-width:160px;" />
+                <button type="button" class="pill-btn pill-primary" id="addRevBtn" style="flex:0 0 auto; padding:9px 18px;">Добавить</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">
+              <span>Модерация отзывов</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;" id="admRevFilters">
+                <button type="button" class="filter-pill active" data-rf="all">Все</button>
+                <button type="button" class="filter-pill" data-rf="approved">Одобрено</button>
+                <button type="button" class="filter-pill" data-rf="pending">На проверке</button>
+                <button type="button" class="filter-pill" data-rf="flagged">Помечено</button>
+              </div>
+            </div>
+            <div id="admReviewsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Настройки сайта</div>
+            <div class="glass-tile" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+              <div>
+                <label class="admin-label" for="admBrandTitle">Название на главной</label>
+                <input type="text" class="order-input" id="admBrandTitle" />
+              </div>
+              <div>
+                <label class="admin-label" for="admOwnerHandle">Telegram владельца (без @)</label>
+                <input type="text" class="order-input" id="admOwnerHandle" />
+              </div>
+              <div>
+                <label class="admin-label" for="admChannelHandle">Telegram-канал (без @)</label>
+                <input type="text" class="order-input" id="admChannelHandle" />
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="pill-btn pill-primary" id="admSaveBtn" style="flex:0 0 auto; padding:10px 20px;">Сохранить</button>
+                <button type="button" class="pill-btn pill-secondary" id="admResetBtn">Сбросить</button>
+                <button type="button" class="pill-btn pill-secondary" id="admLockBtn">Выйти</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">
+              <span>Заявки</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="filter-pill" id="admExportOrders">Экспорт JSON</button>
+                <button type="button" class="filter-pill" id="admClearOrders">Очистить</button>
+              </div>
+            </div>
+            <div class="admin-orders-list" id="admOrdersList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="ios-dock" id="iosDock" aria-label="Быстрое переключение разделов">
+    <button type="button" class="dock-btn" data-nav="home">Главная</button>
+    <button type="button" class="dock-btn" data-nav="format">Формат</button>
+    <button type="button" class="dock-btn" data-nav="gallery">Галерея</button>
+    <button type="button" class="dock-btn" data-nav="calc">Расчёт</button>
+    <button type="button" class="dock-btn" data-nav="ranks">Звания SO2</button>
+    <button type="button" class="dock-btn" data-nav="order">Заказ</button>
+    <button type="button" class="dock-btn" data-nav="reviews">Отзывы</button>
+    <button type="button" class="dock-btn" data-nav="faq">FAQ</button>
+  </nav>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Просмотр изображения">
+    <div class="lightbox-box">
+      <div class="lightbox-img-wrap">
+        <button type="button" class="lb-close" id="lbClose" aria-label="Закрыть">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+        <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Предыдущее фото">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <img id="lbImg" src="" alt="" />
+        <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Следующее фото">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
+      <div class="lightbox-meta">
+        <div>
+          <div class="lb-title" id="lbTitle"></div>
+          <div class="lb-caption" id="lbCaption"></div>
+        </div>
+        <div class="lb-counter" id="lbCounter">1 / 3</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>
