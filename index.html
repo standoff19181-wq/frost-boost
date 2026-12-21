@@ -2005,6 +2005,11 @@
         </div>
 
         <div id="adminContent" style="display:none;">
+          <div id="admLivePresence" class="server-status" style="margin:0 0 12px 2px;"><span class="server-dot online"></span><span>LIVE · Подключение…</span></div>
+          <div class="section" id="admActivitySection">
+            <div class="section-title">Последние события</div>
+            <div id="admActivityFeed" class="admin-orders-list" style="max-height:190px;"><div class="auth-hint">Загрузка событий…</div></div>
+          </div>
           <div class="section">
             <div class="admin-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
               <div class="admin-stat">
@@ -2720,6 +2725,10 @@
       let registeredUsers = [];
       let adminToken = '';
       let serverOnline = false;
+      let liveEventSource = null;
+      let liveRole = '';
+      let liveConnectGeneration = 0;
+      let liveReconnectTimer = null;
       let admRevFilter = 'all';
 
       try {
@@ -2757,6 +2766,7 @@
             if (data.googleClientId) initRealGoogleAuth(data.googleClientId);
             const noticeBox=document.getElementById('publicAnnouncements'); if(noticeBox && data.announcements?.length){noticeBox.style.display='block';noticeBox.innerHTML=data.announcements.map(a=>`<div class="ticket-card">✦ ${escHtml(a.text)}</div>`).join('');}
             await restoreUserSession();
+            if (!liveEventSource) startLiveEvents(googleUserToken ? 'user' : 'visitor');
             return;
           }
         } catch (e) {}
@@ -3025,6 +3035,7 @@
         updateGoogleUI();
         closeAccountModal();
         document.getElementById('siteBlockScreen').style.display = 'none';
+        startLiveEvents(adminToken ? 'admin' : 'user');
       }
 
       function showBlockedScreen(data) {
@@ -3042,6 +3053,7 @@
         googleUserToken = '';
         document.getElementById('siteBlockScreen').style.display = 'none';
         updateGoogleUI();
+        if (liveRole === 'user') startLiveEvents('visitor');
       }
 
       async function restoreUserSession() {
@@ -3050,9 +3062,155 @@
           const response = await fetch('/api/auth/me', { headers: { 'x-user-token': googleUserToken } });
           const data = await response.json().catch(() => ({}));
           if (response.status === 403 && data.banned) { showBlockedScreen(data); return; }
-          if (response.ok && data.user) { googleUser = data.user; updateGoogleUI(); return; }
+          if (response.ok && data.user) { googleUser = data.user; updateGoogleUI(); if (liveRole !== 'admin') startLiveEvents('user'); return; }
         } catch (error) {}
         clearUserSession();
+      }
+
+      async function startLiveEvents(role) {
+        if (!serverOnline) return;
+        const generation = ++liveConnectGeneration;
+        if (liveReconnectTimer) { clearTimeout(liveReconnectTimer); liveReconnectTimer = null; }
+        if (liveEventSource) { liveEventSource.close(); liveEventSource = null; }
+        liveRole = role;
+        const headers = {};
+        if (role === 'admin' && adminToken) headers['x-admin-token'] = adminToken;
+        if (role === 'user' && googleUserToken) headers['x-user-token'] = googleUserToken;
+        try {
+          const ticketResponse = await fetch('/api/events/ticket', { method: 'POST', headers });
+          const ticketData = await ticketResponse.json().catch(() => ({}));
+          if (generation !== liveConnectGeneration) return;
+          if (!ticketResponse.ok || !ticketData.ticket) {
+            if (ticketData.banned) showBlockedScreen(ticketData);
+            return;
+          }
+          const source = new EventSource('/api/events?ticket=' + encodeURIComponent(ticketData.ticket));
+          liveEventSource = source;
+          source.onopen = () => {
+            if (generation !== liveConnectGeneration) return;
+            if (role === 'admin') { refreshAdminOverview(); loadAdminTickets(); loadAdminAnnouncements(); }
+            else { refreshPublicState(); if (role === 'user') loadMyTickets(); }
+          };
+          source.addEventListener('update', async (event) => {
+            let packet;
+            try { packet = JSON.parse(event.data); } catch (_) { return; }
+            const type = packet.type;
+            const data = packet.data || {};
+            if (type === 'admin_session_expired') {
+              adminToken = '';
+              document.getElementById('adminQuickToggle').style.display = 'none';
+              document.getElementById('adminLockBox').style.display = 'block';
+              document.getElementById('adminContent').style.display = 'none';
+              showToast('Сессия администратора истекла. Войдите снова.');
+              startLiveEvents('visitor');
+              return;
+            }
+            if (type === 'connected' || type === 'presence') {
+              const presence = document.getElementById('admLivePresence');
+              if (presence && adminToken) presence.innerHTML = '<span class="server-dot online"></span><span>LIVE · Онлайн: ' + Number(data.online || 0) + '</span>';
+              return;
+            }
+            if (type === 'account_banned') {
+              showBlockedScreen({ banned: true, ...data });
+              showToast('Ваш аккаунт заблокирован администрацией');
+              return;
+            }
+            if (type === 'account_unbanned') {
+              showToast('Блокировка снята. Войдите в аккаунт снова.');
+              clearUserSession();
+              return;
+            }
+            if (type === 'ticket_updated' && role === 'user') {
+              await loadMyTickets();
+              showToast('Получено обновление по вашему обращению');
+              return;
+            }
+            if (role === 'admin') {
+              if (type === 'user_registered') {
+                await refreshAdminOverview();
+                showToast('Новый пользователь: ' + (data.user?.name || data.user?.email || 'регистрация'));
+              } else if (type === 'users_changed') {
+                await refreshAdminOverview();
+                showToast(data.action === 'banned' ? 'Пользователь заблокирован' : 'Пользователь разблокирован');
+              } else if (type === 'ticket_created') {
+                await loadAdminTickets();
+                await refreshAdminOverview();
+                showToast('Новый тикет от ' + (data.ticket?.userName || 'пользователя'));
+              } else if (type === 'ticket_updated') {
+                await loadAdminTickets();
+                await refreshAdminOverview();
+                showToast('Тикет обновлён');
+              } else if (type === 'order_created') {
+                await refreshAdminOverview();
+                showToast('Поступила новая заявка');
+              } else if (type === 'orders_updated' || type === 'reviews_updated') {
+                await refreshAdminOverview();
+              } else if (type === 'settings_updated') {
+                if (data.settings) siteSettings = { ...siteSettings, ...data.settings };
+                applySettings();
+                showToast('Настройки сайта изменены');
+              } else if (type === 'announcements_updated') {
+                await loadAdminAnnouncements();
+                await refreshAdminOverview();
+                await refreshPublicState();
+                showToast('Объявления обновлены');
+              }
+            } else if (type === 'settings_updated' || type === 'announcements_updated' || type === 'reviews_updated') {
+              await refreshPublicState();
+            }
+          });
+          source.onerror = () => {
+            if (generation !== liveConnectGeneration) return;
+            source.close();
+            if (liveEventSource === source) liveEventSource = null;
+            liveReconnectTimer = setTimeout(() => startLiveEvents(liveRole), 3500);
+          };
+        } catch (_) {
+          if (generation === liveConnectGeneration) liveReconnectTimer = setTimeout(() => startLiveEvents(liveRole), 5000);
+        }
+      }
+
+      function renderAdminActivity(items) {
+        const box = document.getElementById('admActivityFeed');
+        if (!box) return;
+        const rows = (items || []).slice(0, 12);
+        box.innerHTML = rows.length ? rows.map(item => `<div class="admin-order-item"><div><strong style="color:#fff;">${escHtml(item.text || 'Событие')}</strong><br><small style="color:var(--text-tertiary);">${item.at ? new Date(item.at).toLocaleString('ru-RU') : ''}</small></div><span class="user-state-tag">${escHtml(item.type || 'event')}</span></div>`).join('') : '<div class="auth-hint">Пока нет событий.</div>';
+      }
+
+      async function refreshAdminOverview() {
+        if (!adminToken) return;
+        try {
+          const response = await fetch('/api/admin/overview', { headers: { 'x-admin-token': adminToken } });
+          if (response.status === 401) { showToast('Сессия администратора истекла'); return; }
+          if (!response.ok) return;
+          const data = await response.json();
+          registeredUsers = Array.isArray(data.users) ? data.users : registeredUsers;
+          savedOrders = Array.isArray(data.orders) ? data.orders : savedOrders;
+          reviews = Array.isArray(data.reviews) ? data.reviews : reviews;
+          renderAdminUsers();
+          renderAdminPanel();
+          renderAdminActivity(data.activity || []);
+          const presence = document.getElementById('admLivePresence');
+          if (presence) presence.innerHTML = '<span class="server-dot online"></span><span>LIVE · Активных сессий: ' + Number(data.online || 0) + '</span>';
+        } catch (_) {}
+      }
+
+      async function refreshPublicState() {
+        try {
+          const response = await fetch('/api/state');
+          if (!response.ok) return;
+          const data = await response.json();
+          if (data.settings) siteSettings = { ...siteSettings, ...data.settings };
+          if (Array.isArray(data.reviews)) reviews = data.reviews;
+          applySettings();
+          renderPublicReviews();
+          const noticeBox = document.getElementById('publicAnnouncements');
+          if (noticeBox) {
+            const announcements = data.announcements || [];
+            noticeBox.style.display = announcements.length ? 'block' : 'none';
+            noticeBox.innerHTML = announcements.map(a => '<div class="ticket-card">✦ ' + escHtml(a.text) + '</div>').join('');
+          }
+        } catch (_) {}
       }
 
       async function submitAccountAuth() {
@@ -3354,8 +3512,10 @@
           renderPublicReviews();
           renderAdminPanel();
           document.getElementById('adminQuickToggle').style.display = 'block';
+          startLiveEvents('admin');
+          refreshAdminOverview();
           loadAdminTickets(); loadAdminAnnouncements();
-          showToast('Админ-панель открыта');
+          showToast('Админ-панель открыта · LIVE');
         } catch (e) {
           showToast('Ошибка соединения с сервером');
         }
@@ -3374,6 +3534,7 @@
           } catch (e) {}
         }
         adminToken = '';
+        if (liveRole === 'admin') startLiveEvents('visitor');
         document.getElementById('adminQuickToggle').style.display = 'none';
         document.getElementById('adminLockBox').style.display = 'block';
         document.getElementById('adminContent').style.display = 'none';

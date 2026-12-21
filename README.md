@@ -47,3 +47,26 @@ ADMIN_PASSWORD="your-strong-admin-password" npm start
 - Тикеты поддержки: авторизованные пользователи создают обращения из личного кабинета, администратор отвечает и меняет статус.
 
 Для блокировки устройства используется случайный идентификатор браузера в localStorage, а не скрытый аппаратный fingerprint. Он помогает ограничить повторную регистрацию в том же браузере, но не является абсолютной защитой: очистка данных браузера или другой браузер создадут новый идентификатор. Сообщите об этом пользователям в политике конфиденциальности.
+
+
+## FROST BOOST Admin 1.4 — Real-Time (SSE)
+
+### Live updates
+- Server-Sent Events are available at `/api/events`; clients first request a short-lived opaque stream ticket from `/api/events/ticket`.
+- Admin user lists, ban/unban state, support tickets, order counts, reviews, site settings and announcements refresh without reloading the page.
+- A connected banned account receives an immediate ban event and the branded blocked screen. Protected API requests are independently checked on the server.
+- Admin toast notifications announce new registrations, bans, tickets, orders and settings changes.
+- The admin overview includes active SSE sessions and a recent activity feed. The session count is connections/tabs, not a verified count of unique people.
+
+### Security and deployment notes
+- Admin API routes remain protected by the server-issued admin token; SSE admin tickets are short-lived and bound to that token.
+- User SSE tickets are issued only after validating the signed user session. Ban state and auth-version revocation are checked server-side.
+- SSE connections, admin tokens and stream tickets are held in process memory. Run one Render service instance for this build; multiple instances require shared session storage and a Redis/pub-sub or equivalent event bus for cross-instance broadcasts.
+- Keep `DATA_FILE` on a Render Persistent Disk (for example `/var/data/data.json`) and keep `SESSION_SECRET`, `ADMIN_PASSWORD`, and `GOOGLE_CLIENT_ID` in Environment Variables. Do not commit `data.json` or secrets to GitHub.
+- Device blocking uses the browser/device identifier supplied by the client; it is not hardware attestation and can be reset by clearing browser data or switching browsers.
+
+### Deploy
+1. Replace `index.html`, `server.js`, `package.json`, and `README.md` in the repository root.
+2. Commit the changes and deploy the latest commit on Render.
+3. Confirm the service has the environment variables and persistent disk configured.
+4. Open two browser sessions: log in as admin in one and as a test user in the other; test a timed ban and unban to verify live events.

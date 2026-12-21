@@ -1,7 +1,7 @@
 {
   "name": "frost-boost",
-  "version": "1.3.0",
-  "description": "FROST BOOST with admin-only controls, timed account/device bans, announcements and support tickets",
+  "version": "1.4.0",
+  "description": "FROST BOOST with server-verified admin controls, SSE live updates, activity feed, timed bans, announcements and support tickets",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
