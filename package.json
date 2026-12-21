@@ -1,7 +1,7 @@
 {
   "name": "frost-boost",
-  "version": "1.3.0",
-  "description": "FROST BOOST with admin-only controls, timed account/device bans, announcements and support tickets",
+  "version": "1.5.0",
+  "description": "FROST BOOST — игровая платформа с бенто-профилями, кастомными темами, публичными досье админов и мульти-админкой",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
