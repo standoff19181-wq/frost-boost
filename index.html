@@ -1158,15 +1158,80 @@
     }
     .server-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ios-amber); }
     .server-dot.online { background: var(--ios-mint); }
+  
 
-    .auth-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,8,18,.76);backdrop-filter:blur(16px)}
-    .auth-panel{position:relative;width:min(100%,420px);padding:28px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(12,22,38,.96);box-shadow:0 24px 80px rgba(0,0,0,.45);color:#fff}
-    .auth-panel h2{margin:0 36px 6px 0;font-size:23px}.auth-subtitle{color:var(--text-secondary);font-size:13px;margin:0 0 16px}
-    .auth-close{position:absolute;right:16px;top:12px;border:0;background:transparent;color:#fff;font-size:28px;cursor:pointer}
-    .auth-tabs{display:flex;gap:8px;margin:18px 0}.auth-tabs button,.auth-logout{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}.auth-tabs button.active{background:rgba(56,189,248,.2);border-color:var(--ios-cyan)}
-    .auth-form{display:grid;gap:10px}.auth-form input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:inherit;outline:none}.auth-form input:focus{border-color:var(--ios-cyan)}.auth-form input::placeholder{color:#aab5c5}
-    .auth-divider{text-align:center;color:var(--text-secondary);font-size:12px;margin:16px 0 10px}.auth-message{min-height:18px;font-size:12px;color:var(--ios-cyan);margin:12px 0 0}.profile-avatar-wrap{display:flex;align-items:center;gap:12px;margin:20px 0}.profile-avatar-wrap img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.1)}#googleAuthModalButton{display:flex;justify-content:center;min-height:42px}.auth-logout{width:100%;margin-top:12px;color:#ffb4b4}
-    @media(max-width:520px){.auth-panel{padding:23px 18px}.account-corner{max-width:calc(100% - 24px)}}
+    /* FROST BOOST account, user control and maintenance screens */
+    .account-modal-backdrop {
+      position: fixed; inset: 0; z-index: 110; display: none; align-items: center; justify-content: center;
+      padding: 18px; background: rgba(2, 8, 18, .72); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    }
+    .account-modal {
+      width: min(100%, 440px); max-height: min(88vh, 760px); overflow-y: auto; padding: 22px;
+      background: rgba(13, 23, 39, .94); border: 1px solid rgba(255,255,255,.20); border-radius: 26px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 28px 90px rgba(0,0,0,.55);
+    }
+    .account-modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    .account-modal-head strong { color:#fff; font-size:17px; }
+    .account-close { border:1px solid rgba(255,255,255,.14); border-radius:50%; width:34px; height:34px; background:rgba(255,255,255,.08); color:#fff; cursor:pointer; }
+    .auth-tabs { display:grid; grid-template-columns:1fr 1fr; padding:4px; gap:4px; border-radius:14px; background:rgba(255,255,255,.06); margin-bottom:16px; }
+    .auth-tab { border:0; border-radius:11px; padding:10px; color:var(--text-secondary); background:transparent; font-weight:650; cursor:pointer; }
+    .auth-tab.active { color:#fff; background:rgba(10,132,255,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
+    .auth-field { display:flex; flex-direction:column; gap:7px; margin:12px 0; }
+    .auth-field label { color:var(--text-secondary); font-size:12px; font-weight:650; }
+    .auth-field input { width:100%; box-sizing:border-box; border:1px solid rgba(255,255,255,.15); border-radius:13px; padding:12px 14px; color:#fff; background:rgba(255,255,255,.07); outline:none; }
+    .auth-field input:focus { border-color:rgba(100,210,255,.65); box-shadow:0 0 0 3px rgba(10,132,255,.13); }
+    .auth-hint { color:var(--text-tertiary); font-size:11.5px; line-height:1.45; margin:10px 0; }
+    .auth-error { display:none; color:#ffb4b4; border:1px solid rgba(255,100,100,.25); background:rgba(255,80,80,.09); border-radius:12px; padding:10px 12px; font-size:12px; margin:10px 0; }
+    .auth-divider { display:flex; align-items:center; gap:10px; color:var(--text-tertiary); font-size:11px; margin:16px 0 12px; }
+    .auth-divider:before,.auth-divider:after { content:""; height:1px; flex:1; background:rgba(255,255,255,.12); }
+    #googleBtnContainer { display:flex; justify-content:center; min-height:42px; }
+    .account-profile-card { display:flex; align-items:center; gap:13px; padding:14px; border:1px solid rgba(255,255,255,.12); border-radius:17px; background:rgba(255,255,255,.055); }
+    .account-profile-card img { width:46px; height:46px; border-radius:50%; object-fit:cover; background:rgba(255,255,255,.08); }
+    .account-profile-name { color:#fff; font-weight:750; font-size:15px; overflow-wrap:anywhere; }
+    .account-profile-email { color:var(--text-tertiary); font-size:12px; margin-top:3px; overflow-wrap:anywhere; }
+    .account-profile-meta { font-size:12px; color:var(--text-secondary); line-height:1.55; margin:14px 2px; }
+    .system-screen { position:fixed; inset:0; z-index:105; display:none; align-items:center; justify-content:center; padding:22px;
+      background:radial-gradient(ellipse at 50% 0%, rgba(30,105,180,.24), transparent 55%), rgba(5,10,19,.97);
+      backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); }
+    .system-screen-card { width:min(100%,520px); padding:30px 24px; border-radius:28px; text-align:center;
+      background:linear-gradient(155deg,rgba(24,41,63,.91),rgba(10,18,31,.94)); border:1px solid rgba(255,255,255,.18);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.19),0 30px 90px rgba(0,0,0,.5); }
+    .system-screen-mark { width:64px; height:64px; display:grid; place-items:center; margin:0 auto 18px; border-radius:21px;
+      color:#b8e8ff; font-size:27px; background:linear-gradient(145deg,rgba(10,132,255,.34),rgba(100,210,255,.10)); border:1px solid rgba(100,210,255,.35); }
+    .system-screen-brand { color:var(--ios-cyan); font-size:10px; font-weight:800; letter-spacing:.2em; margin-bottom:10px; }
+    .system-screen-card h2 { color:#fff; font-size:clamp(22px,5vw,30px); margin:0 0 11px; }
+    .system-screen-card p { color:var(--text-secondary); font-size:13.5px; line-height:1.6; margin:0 0 20px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .system-screen-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; }
+    .system-screen-link { display:inline-flex; align-items:center; justify-content:center; padding:10px 16px; border-radius:999px; color:#fff; text-decoration:none; font-size:12px; font-weight:700; border:1px solid rgba(255,255,255,.17); background:rgba(255,255,255,.08); }
+    .system-screen-link.primary { background:linear-gradient(180deg,#30a9ff,#0a84ff); border-color:rgba(90,180,255,.5); }
+    .admin-users-list { display:flex; flex-direction:column; gap:10px; }
+    .user-admin-card { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 15px; border:1px solid rgba(255,255,255,.12); border-radius:17px; background:rgba(255,255,255,.045); }
+    .user-admin-main { min-width:0; flex:1; }
+    .user-admin-name-row { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-bottom:4px; }
+    .user-admin-name { color:#fff; font-size:13.5px; font-weight:750; overflow-wrap:anywhere; }
+    .user-admin-email { color:var(--text-secondary); font-size:12px; overflow-wrap:anywhere; }
+    .user-admin-meta { color:var(--text-tertiary); font-size:11px; margin-top:6px; }
+    .user-admin-reason { color:#ffb8b8; font-size:11px; margin-top:5px; }
+    .user-state-tag { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; font-size:10px; font-weight:750; background:rgba(52,211,153,.12); color:#8ee7c1; border:1px solid rgba(52,211,153,.22); }
+    .user-state-tag.banned { color:#ffb4b4; background:rgba(255,85,85,.11); border-color:rgba(255,85,85,.25); }
+    .user-source-tag { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; font-size:10px; color:#b9dfff; background:rgba(10,132,255,.12); border:1px solid rgba(10,132,255,.22); }
+    .user-admin-action { border:1px solid rgba(255,255,255,.15); border-radius:999px; padding:8px 13px; color:#fff; background:rgba(255,255,255,.08); font-size:11px; font-weight:700; cursor:pointer; }
+    .user-admin-action.ban { color:#ffb7b7; border-color:rgba(255,90,90,.25); background:rgba(255,80,80,.09); }
+    .maintenance-setting-box { padding:16px; border-radius:18px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.045); display:flex; flex-direction:column; gap:12px; }
+    .maintenance-switch-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.07); }
+    .maintenance-switch-row:last-child { border-bottom:0; }
+    .maintenance-switch-row strong { display:block; color:#fff; font-size:12.5px; }
+    .maintenance-switch-row small { display:block; color:var(--text-tertiary); font-size:10.5px; margin-top:3px; }
+    .maintenance-switch-row input { width:19px; height:19px; accent-color:#0a84ff; flex-shrink:0; }
+    .maintenance-tag { display:inline-flex; align-items:center; margin-left:7px; padding:3px 7px; border-radius:999px; font-size:9px; line-height:1.2; font-weight:800; letter-spacing:.02em; color:#ffdf9a; background:rgba(217,155,48,.15); border:1px solid rgba(255,190,90,.25); vertical-align:middle; white-space:nowrap; }
+    .maintenance-disabled { opacity:.55 !important; filter:grayscale(.55); cursor:not-allowed !important; }
+    @media(max-width:640px) {
+      .account-corner { top:10px; right:10px; }
+      .account-modal { padding:18px; border-radius:22px; }
+      .system-screen-card { padding:25px 18px; }
+      .user-admin-card { align-items:flex-start; }
+      .user-admin-action { width:100%; }
+    }
 
   </style>
 </head>
@@ -1179,38 +1244,46 @@
 
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
-  <!-- Private admin panel is accessed only via secret URL hash: #owner -->
+  <!-- Account entry and profile -->
   <div class="account-corner" id="googleAuthSlot" style="display:flex; gap:8px; align-items:center;">
-    <button type="button" class="acc-pill" id="accountOpenBtn">Войти / Регистрация</button>
-    <button type="button" class="acc-pill" id="profileOpenBtn" style="display:none;">Мой профиль</button>
-    <div id="googleBtnContainer" style="display:none;"></div>
+    <button type="button" id="accountOpenBtn" class="acc-pill">Войти</button>
     <div id="googleUserPill" style="display:none; align-items:center; gap:8px;" class="acc-pill">
-      <img id="googleUserAvatar" alt="" style="width:20px; height:20px; border-radius:50%; object-fit:cover; display:none;" />
-      <span id="googleUserName" style="font-size:12px; font-weight:600;"></span>
+      <img id="googleUserAvatar" alt="" style="width:22px; height:22px; border-radius:50%; object-fit:cover; display:none;" />
+      <button type="button" id="accountProfileBtn" style="background:none; border:0; color:#fff; cursor:pointer; font-size:12px; font-weight:700; padding:0;"><span id="googleUserName">Профиль</span></button>
       <button type="button" id="googleLogoutBtn" style="background:none; border:none; color:var(--text-secondary); cursor:pointer; font-size:12px; padding:0 0 0 4px;">Выйти</button>
     </div>
   </div>
-  <div id="accountModal" class="auth-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-    <div class="auth-panel glass-tile">
-      <button type="button" id="authCloseBtn" class="auth-close" aria-label="Закрыть">×</button>
-      <h2 id="authTitle">Аккаунт FROST BOOST</h2>
-      <p class="auth-subtitle" id="authSubtitle">Войдите или создайте аккаунт</p>
-      <div class="auth-tabs"><button type="button" class="active" data-auth-mode="login">Вход</button><button type="button" data-auth-mode="register">Регистрация</button></div>
-      <form id="accountForm" class="auth-form">
-        <input id="authName" type="text" autocomplete="name" placeholder="Ваше имя" maxlength="40" style="display:none;" />
-        <input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта" required maxlength="120" />
-        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль (минимум 8 символов)" required minlength="8" maxlength="128" />
-        <button type="submit" class="ios-btn liquid-glass" id="authSubmitBtn">Войти</button>
-      </form>
-      <div class="auth-divider">или</div>
-      <div id="googleAuthModalButton"></div>
-      <div id="accountProfile" style="display:none;">
-        <div class="profile-avatar-wrap"><img id="profileAvatar" alt="" /><div><strong id="profileNameLabel"></strong><div id="profileEmailLabel" class="auth-subtitle"></div></div></div>
-        <form id="profileForm" class="auth-form"><input id="profileNameInput" type="text" maxlength="40" placeholder="Имя" required /><button class="ios-btn liquid-glass" type="submit">Сохранить профиль</button></form>
-        <button type="button" class="auth-logout" id="accountLogoutBtn">Выйти из аккаунта</button>
+
+  <div class="account-modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-label="Аккаунт FROST BOOST">
+    <div class="account-modal">
+      <div class="account-modal-head"><strong id="accountModalTitle">Аккаунт FROST BOOST</strong><button type="button" class="account-close" id="accountCloseBtn" aria-label="Закрыть">✕</button></div>
+      <div id="accountAuthPanel">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="accountTabLogin">Вход</button>
+          <button type="button" class="auth-tab" id="accountTabRegister">Регистрация</button>
+        </div>
+        <div class="auth-field" id="accountNameWrap" style="display:none;"><label for="accountNameInput">Имя или ник</label><input id="accountNameInput" maxlength="40" autocomplete="name" placeholder="Как к вам обращаться" /></div>
+        <div class="auth-field"><label for="accountEmailInput">Электронная почта</label><input id="accountEmailInput" type="email" maxlength="120" autocomplete="email" placeholder="name@example.com" /></div>
+        <div class="auth-field"><label for="accountPasswordInput">Пароль</label><input id="accountPasswordInput" type="password" maxlength="128" autocomplete="current-password" placeholder="Не менее 8 символов" /></div>
+        <div class="auth-error" id="accountAuthError"></div>
+        <button type="button" class="pill-btn pill-primary" id="accountSubmitBtn" style="width:100%;">Войти</button>
+        <p class="auth-hint" id="accountAuthHint">Войдите, чтобы использовать личный кабинет FROST BOOST.</p>
+        <div class="auth-divider">или</div>
+        <div id="googleBtnContainer"></div>
       </div>
-      <p id="authMessage" class="auth-message" aria-live="polite"></p>
+      <div id="accountProfilePanel" style="display:none;">
+        <div class="account-profile-card"><img id="accountProfileAvatar" alt="" style="display:none;" /><span class="acc-avatar" id="accountProfileFallback">F</span><div style="min-width:0;"><div class="account-profile-name" id="accountProfileName"></div><div class="account-profile-email" id="accountProfileEmail"></div></div></div>
+        <div class="account-profile-meta" id="accountProfileMeta"></div>
+        <button type="button" class="pill-btn pill-secondary" id="accountProfileLogout" style="width:100%;">Выйти из аккаунта</button>
+      </div>
     </div>
+  </div>
+
+  <div class="system-screen" id="siteMaintenanceScreen" aria-live="polite">
+    <div class="system-screen-card"><div class="system-screen-mark">✦</div><div class="system-screen-brand">FROST BOOST</div><h2 id="maintenanceScreenTitle">Техническое обслуживание</h2><p id="maintenanceScreenMessage">Сайт временно обновляется. Скоро вернёмся.</p><div class="system-screen-actions"><a class="system-screen-link primary" id="maintenanceTelegramLink" href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">Наш Telegram</a><a class="system-screen-link" href="#owner">Вход администратора</a></div></div>
+  </div>
+  <div class="system-screen" id="siteBlockScreen" aria-live="assertive">
+    <div class="system-screen-card"><div class="system-screen-mark">⛨</div><div class="system-screen-brand">FROST BOOST • ACCOUNT SECURITY</div><h2>Аккаунт заблокирован</h2><p id="blockedScreenMessage">Доступ к аккаунту ограничен администрацией.</p><div class="system-screen-actions"><a class="system-screen-link primary" id="blockedSupportLink" href="https://t.me/relallskyy1488" target="_blank" rel="noopener noreferrer">Связаться с поддержкой</a><button class="system-screen-link" type="button" id="blockedLogoutBtn">Выйти из аккаунта</button></div></div>
   </div>
   <main class="stage home-mode" id="mainStage">
     <!-- HOME VIEW -->
@@ -1921,7 +1994,7 @@
 
         <div id="adminContent" style="display:none;">
           <div class="section">
-            <div class="admin-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <div class="admin-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
               <div class="admin-stat">
                 <div class="stat-label">Всего отзывов</div>
                 <div class="admin-stat-num" id="admReviewTotal">0</div>
@@ -1933,6 +2006,10 @@
               <div class="admin-stat">
                 <div class="stat-label">Заявок</div>
                 <div class="admin-stat-num" id="admOrderCount" style="color:var(--ios-mint);">0</div>
+              </div>
+              <div class="admin-stat">
+                <div class="stat-label">Пользователей</div>
+                <div class="admin-stat-num" id="admUserStat" style="color:var(--ios-cyan);">0</div>
               </div>
             </div>
           </div>
@@ -1966,6 +2043,32 @@
               </div>
             </div>
             <div id="admReviewsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-title"><span>Пользователи</span><span class="user-state-tag" id="admUserCount">0 аккаунтов</span></div>
+            <div class="glass-tile" style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+              <input type="search" class="order-input" id="admUsersSearch" placeholder="Поиск по имени или почте..." autocomplete="off" />
+              <div class="admin-users-list" id="admUsersList"><div class="auth-hint">Список зарегистрированных пользователей появится после загрузки данных сервера.</div></div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Техническое обслуживание</div>
+            <div class="maintenance-setting-box">
+              <div class="maintenance-switch-row"><div><strong>Закрыть весь сайт</strong><small>Посетители увидят экран техобслуживания. Вход владельца через #owner останется доступен.</small></div><input type="checkbox" id="admMaintenanceMode" /></div>
+              <div><label class="admin-label" for="admMaintenanceTitle">Заголовок экрана</label><input type="text" class="order-input" id="admMaintenanceTitle" maxlength="100" placeholder="Техническое обслуживание" /></div>
+              <div><label class="admin-label" for="admMaintenanceMessage">Сообщение посетителям</label><textarea class="adm-textarea" id="admMaintenanceMessage" maxlength="500" placeholder="Сайт временно обновляется. Скоро вернёмся."></textarea></div>
+              <div style="font-size:12px; font-weight:750; color:#fff; margin-top:4px;">Отключить отдельные разделы</div>
+              <div class="maintenance-switch-row"><div><strong>Форматы буста</strong><small>Временно отключает раздел с форматами услуг.</small></div><input type="checkbox" id="admFeatureFormat" /></div>
+              <div class="maintenance-switch-row"><div><strong>Оформление заказа</strong><small>Блокирует вход в раздел и отправку заявки.</small></div><input type="checkbox" id="admFeatureOrder" /></div>
+              <div class="maintenance-switch-row"><div><strong>Отзывы</strong><small>Блокирует раздел и отправку новых отзывов.</small></div><input type="checkbox" id="admFeatureReviews" /></div>
+              <div class="maintenance-switch-row"><div><strong>Калькулятор</strong><small>Кнопки перехода будут помечены техработами.</small></div><input type="checkbox" id="admFeatureCalc" /></div>
+              <div class="maintenance-switch-row"><div><strong>Галерея</strong><small>Временно отключает просмотр галереи.</small></div><input type="checkbox" id="admFeatureGallery" /></div>
+              <div class="maintenance-switch-row"><div><strong>Звания SO2</strong><small>Временно отключает таблицу званий.</small></div><input type="checkbox" id="admFeatureRanks" /></div>
+              <div class="maintenance-switch-row"><div><strong>FAQ</strong><small>Временно отключает раздел вопросов.</small></div><input type="checkbox" id="admFeatureFaq" /></div>
+              <div style="font-size:11px; color:var(--text-tertiary); line-height:1.45;">Настройки применяются после нажатия «Сохранить» в разделе настроек сайта.</div>
+            </div>
           </div>
 
           <div class="section">
@@ -2129,6 +2232,8 @@
 
       function switchView(target) {
         if (!views[target] || target === state.view) return;
+        if (siteSettings.maintenanceMode && String(window.location.hash || '').toLowerCase() !== '#owner') { showToast('Сайт временно на техническом обслуживании'); return; }
+        if (siteSettings.featureMaintenance && siteSettings.featureMaintenance[target]) { showToast('Раздел временно на техническом обслуживании'); return; }
         const fromEl = views[state.view];
         const toEl = views[target];
         fromEl.classList.remove('visible');
@@ -2583,9 +2688,10 @@
       // --- Server-Ready Admin Panel & Review Moderation (NO fake Google login) ---
       const defaultReviews = [];
 
-      let siteSettings = { brandTitle: 'FROST BOOST', ownerHandle: 'Uninp', channelHandle: 'relallskyy1488' };
+      let siteSettings = { brandTitle: 'FROST BOOST', ownerHandle: 'Uninp', channelHandle: 'relallskyy1488', maintenanceMode: false, maintenanceTitle: 'Техническое обслуживание', maintenanceMessage: 'Сайт временно обновляется. Скоро вернёмся.', featureMaintenance: {} };
       let reviews = [...defaultReviews];
       let savedOrders = [];
+      let registeredUsers = [];
       let adminToken = '';
       let serverOnline = false;
       let admRevFilter = 'all';
@@ -2621,7 +2727,9 @@
             if (txt) txt.textContent = 'Сервер подключён';
             applySettings();
             renderPublicReviews();
+            applyMaintenanceUI();
             if (data.googleClientId) initRealGoogleAuth(data.googleClientId);
+            await restoreUserSession();
             return;
           }
         } catch (e) {}
@@ -2670,6 +2778,23 @@
         if (admBrand) admBrand.value = siteSettings.brandTitle;
         if (admOwner) admOwner.value = siteSettings.ownerHandle;
         if (admChan) admChan.value = siteSettings.channelHandle;
+        const supportUrl = 'https://t.me/' + String(siteSettings.channelHandle || 'relallskyy1488').replace(/^@/, '');
+        const maintenanceLink = document.getElementById('maintenanceTelegramLink');
+        const blockedLink = document.getElementById('blockedSupportLink');
+        if (maintenanceLink) maintenanceLink.href = supportUrl;
+        if (blockedLink) blockedLink.href = supportUrl;
+        const maintMode = document.getElementById('admMaintenanceMode');
+        const maintTitle = document.getElementById('admMaintenanceTitle');
+        const maintMessage = document.getElementById('admMaintenanceMessage');
+        if (maintMode) maintMode.checked = Boolean(siteSettings.maintenanceMode);
+        if (maintTitle) maintTitle.value = siteSettings.maintenanceTitle || 'Техническое обслуживание';
+        if (maintMessage) maintMessage.value = siteSettings.maintenanceMessage || 'Сайт временно обновляется. Скоро вернёмся.';
+        const flags = siteSettings.featureMaintenance || {};
+        ['format','order','reviews','calc','gallery','ranks','faq'].forEach((key) => {
+          const box = document.getElementById('admFeature' + key.charAt(0).toUpperCase() + key.slice(1));
+          if (box) box.checked = Boolean(flags[key]);
+        });
+        applyMaintenanceUI();
       }
 
       function renderPublicReviews() {
@@ -2700,6 +2825,8 @@
         if (totalEl) totalEl.textContent = String(reviews.length);
         if (pendEl) pendEl.textContent = String(reviews.filter((r) => r.status !== 'approved').length);
         if (ordCountEl) ordCountEl.textContent = String(savedOrders.length);
+        const userStat = document.getElementById('admUserStat');
+        if (userStat) userStat.textContent = String(registeredUsers.length);
 
         const list = document.getElementById('admReviewsList');
         if (list) {
@@ -2773,6 +2900,7 @@
             });
           }
         }
+        renderAdminUsers();
       }
 
       document.querySelectorAll('#admRevFilters [data-rf]').forEach((btn) => {
@@ -2784,76 +2912,238 @@
       });
 
       let googleUser = null;
-      let googleUserToken = '';
-
+      let googleUserToken = localStorage.getItem('frost_user_token') || '';
       let authMode = 'login';
-      const accountModal = document.getElementById('accountModal');
-      const accountTokenKey = 'frost_account_token';
-      function setAccount(user, token) {
-        googleUser = user; googleUserToken = token || '';
-        if (token) localStorage.setItem(accountTokenKey, token); else localStorage.removeItem(accountTokenKey);
-        updateGoogleUI();
+
+      function showAccountError(message) {
+        const error = document.getElementById('accountAuthError');
+        if (error) { error.textContent = message || ''; error.style.display = message ? 'block' : 'none'; }
       }
-      function openAccountModal(profile=false) {
-        accountModal.style.display='flex';
-        document.getElementById('accountForm').style.display=profile?'none':'grid';
-        document.querySelector('.auth-tabs').style.display=profile?'none':'flex';
-        document.querySelector('.auth-divider').style.display=profile?'none':'block';
-        document.getElementById('googleAuthModalButton').style.display=profile?'none':'flex';
-        document.getElementById('accountProfile').style.display=profile?'block':'none';
-        document.getElementById('authTitle').textContent=profile?'Мой профиль':'Аккаунт FROST BOOST';
-        document.getElementById('authSubtitle').textContent=profile?'Данные вашего аккаунта':'Войдите или создайте аккаунт';
-        document.getElementById('authMessage').textContent='';
-        if(profile && googleUser){document.getElementById('profileNameLabel').textContent=googleUser.name||'';document.getElementById('profileEmailLabel').textContent=googleUser.email||'';document.getElementById('profileNameInput').value=googleUser.name||'';const a=document.getElementById('profileAvatar');a.src=googleUser.picture||'';a.style.display=googleUser.picture?'block':'none';}
+
+      function openAccountModal(profile = false) {
+        const modal = document.getElementById('accountModal');
+        if (!modal) return;
+        modal.style.display = 'flex';
+        showAccountError('');
+        document.getElementById('accountAuthPanel').style.display = profile && googleUser ? 'none' : 'block';
+        document.getElementById('accountProfilePanel').style.display = profile && googleUser ? 'block' : 'none';
+        document.getElementById('accountModalTitle').textContent = profile && googleUser ? 'Личный кабинет' : 'Аккаунт FROST BOOST';
+        if (googleUser) updateProfilePanel();
       }
-      function chooseAuthMode(mode){authMode=mode;document.querySelectorAll('[data-auth-mode]').forEach(b=>b.classList.toggle('active',b.dataset.authMode===mode));document.getElementById('authName').style.display=mode==='register'?'block':'none';document.getElementById('authName').required=mode==='register';document.getElementById('authPassword').autocomplete=mode==='register'?'new-password':'current-password';document.getElementById('authSubmitBtn').textContent=mode==='register'?'Создать аккаунт':'Войти';document.getElementById('authMessage').textContent='';}
-      document.getElementById('accountOpenBtn').addEventListener('click',()=>openAccountModal(false));
-      document.getElementById('profileOpenBtn').addEventListener('click',()=>openAccountModal(true));
-      document.getElementById('authCloseBtn').addEventListener('click',()=>accountModal.style.display='none');
-      accountModal.addEventListener('click',e=>{if(e.target===accountModal)accountModal.style.display='none';});
-      document.querySelectorAll('[data-auth-mode]').forEach(b=>b.addEventListener('click',()=>chooseAuthMode(b.dataset.authMode)));
-      document.getElementById('accountForm').addEventListener('submit',async e=>{
-        e.preventDefault(); const msg=document.getElementById('authMessage');msg.textContent='Обработка...';
-        const body={email:document.getElementById('authEmail').value.trim(),password:document.getElementById('authPassword').value};
-        if(authMode==='register')body.name=document.getElementById('authName').value.trim();
-        try{const r=await fetch('/api/auth/'+(authMode==='register'?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok){msg.textContent=d.error||'Не удалось выполнить запрос';return;}setAccount(d.user,d.token);msg.textContent='';accountModal.style.display='none';showToast('Вы вошли: '+d.user.name);}catch(_){msg.textContent='Ошибка соединения с сервером';}
-      });
-      document.getElementById('profileForm').addEventListener('submit',async e=>{e.preventDefault();const name=document.getElementById('profileNameInput').value.trim();try{const r=await fetch('/api/auth/profile',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+googleUserToken},body:JSON.stringify({name})});const d=await r.json();if(!r.ok){document.getElementById('authMessage').textContent=d.error||'Ошибка';return;}googleUser=d.user;updateGoogleUI();document.getElementById('profileNameLabel').textContent=d.user.name;document.getElementById('authMessage').textContent='Профиль сохранён';}catch(_){document.getElementById('authMessage').textContent='Ошибка соединения';}});
-      document.getElementById('accountLogoutBtn').addEventListener('click',()=>{setAccount(null,'');accountModal.style.display='none';showToast('Вы вышли из аккаунта');});
-      (async()=>{const token=localStorage.getItem(accountTokenKey);if(!token)return;try{const r=await fetch('/api/auth/me',{headers:{'Authorization':'Bearer '+token}});if(!r.ok){localStorage.removeItem(accountTokenKey);return;}const d=await r.json();setAccount(d.user,token);}catch(_){}})();
+
+      function closeAccountModal() {
+        const modal = document.getElementById('accountModal');
+        if (modal) modal.style.display = 'none';
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode === 'register' ? 'register' : 'login';
+        const register = authMode === 'register';
+        document.getElementById('accountNameWrap').style.display = register ? 'flex' : 'none';
+        document.getElementById('accountTabLogin').classList.toggle('active', !register);
+        document.getElementById('accountTabRegister').classList.toggle('active', register);
+        document.getElementById('accountSubmitBtn').textContent = register ? 'Создать аккаунт' : 'Войти';
+        document.getElementById('accountModalTitle').textContent = register ? 'Регистрация FROST BOOST' : 'Вход в FROST BOOST';
+        document.getElementById('accountAuthHint').textContent = register ? 'Пароль должен содержать не менее 8 символов. Регистрация создаёт личный кабинет.' : 'Войдите, чтобы открыть личный кабинет FROST BOOST.';
+        document.getElementById('accountPasswordInput').autocomplete = register ? 'new-password' : 'current-password';
+        showAccountError('');
+      }
+
+      function updateProfilePanel() {
+        if (!googleUser) return;
+        const name = googleUser.name || 'Пользователь';
+        const email = googleUser.email || '';
+        const img = document.getElementById('accountProfileAvatar');
+        const fallback = document.getElementById('accountProfileFallback');
+        document.getElementById('accountProfileName').textContent = name;
+        document.getElementById('accountProfileEmail').textContent = email;
+        const date = googleUser.createdAt ? new Date(googleUser.createdAt) : null;
+        const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' }) : 'не указана';
+        document.getElementById('accountProfileMeta').textContent = 'Дата регистрации: ' + dateText + '\nСпособ входа: ' + (String(googleUser.provider || '').includes('Google') ? 'Google' : 'Почта и пароль');
+        if (img && googleUser.picture) { img.src = googleUser.picture; img.style.display = 'block'; if (fallback) fallback.style.display = 'none'; }
+        else { if (img) img.style.display = 'none'; if (fallback) { fallback.textContent = name.slice(0,1).toUpperCase(); fallback.style.display = 'inline-flex'; } }
+      }
 
       function updateGoogleUI() {
         const btnWrap = document.getElementById('googleBtnContainer');
         const pill = document.getElementById('googleUserPill');
+        const openBtn = document.getElementById('accountOpenBtn');
         const nameEl = document.getElementById('googleUserName');
         const avatarEl = document.getElementById('googleUserAvatar');
         const revBadge = document.getElementById('reviewUserBadge');
         const revName = document.getElementById('pubRevName');
         if (googleUser) {
           if (btnWrap) btnWrap.style.display = 'none';
-          const openBtn=document.getElementById('accountOpenBtn'); if(openBtn) openBtn.style.display='none';
-          const profileBtn=document.getElementById('profileOpenBtn'); if(profileBtn) profileBtn.style.display='inline-flex';
           if (pill) pill.style.display = 'flex';
+          if (openBtn) openBtn.style.display = 'none';
           if (nameEl) nameEl.textContent = googleUser.name || googleUser.email;
-          if (avatarEl && googleUser.picture) {
-            avatarEl.src = googleUser.picture;
-            avatarEl.style.display = 'block';
-          }
-          if (revBadge) revBadge.textContent = 'Google: ' + (googleUser.name || googleUser.email);
+          if (avatarEl && googleUser.picture) { avatarEl.src = googleUser.picture; avatarEl.style.display = 'block'; }
+          else if (avatarEl) avatarEl.style.display = 'none';
+          if (revBadge) revBadge.textContent = 'Аккаунт: ' + (googleUser.name || googleUser.email);
           if (revName && !revName.value.trim()) revName.value = googleUser.name || '';
+          updateProfilePanel();
         } else {
-          if (btnWrap) btnWrap.style.display = 'none';
-          const openBtn=document.getElementById('accountOpenBtn'); if(openBtn) openBtn.style.display='inline-flex';
-          const profileBtn=document.getElementById('profileOpenBtn'); if(profileBtn) profileBtn.style.display='none';
+          if (btnWrap) btnWrap.style.display = 'block';
           if (pill) pill.style.display = 'none';
+          if (openBtn) openBtn.style.display = 'inline-flex';
           if (avatarEl) avatarEl.style.display = 'none';
           if (revBadge) revBadge.textContent = '';
         }
       }
 
+      function setUserSession(data) {
+        googleUser = data.user;
+        googleUserToken = data.token;
+        if (googleUserToken) localStorage.setItem('frost_user_token', googleUserToken);
+        updateGoogleUI();
+        closeAccountModal();
+        document.getElementById('siteBlockScreen').style.display = 'none';
+      }
+
+      function showBlockedScreen(data) {
+        const reason = data && data.reason ? '\nПричина: ' + data.reason : '';
+        document.getElementById('blockedScreenMessage').textContent = 'Доступ к аккаунту ограничен администрацией FROST BOOST.' + reason + '\nДля уточнения обратитесь в поддержку.';
+        closeAccountModal();
+        document.getElementById('siteBlockScreen').style.display = 'flex';
+      }
+
+      function clearUserSession() {
+        localStorage.removeItem('frost_user_token');
+        googleUser = null;
+        googleUserToken = '';
+        document.getElementById('siteBlockScreen').style.display = 'none';
+        updateGoogleUI();
+      }
+
+      async function restoreUserSession() {
+        if (!googleUserToken) { updateGoogleUI(); return; }
+        try {
+          const response = await fetch('/api/auth/me', { headers: { 'x-user-token': googleUserToken } });
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 403 && data.banned) { showBlockedScreen(data); return; }
+          if (response.ok && data.user) { googleUser = data.user; updateGoogleUI(); return; }
+        } catch (error) {}
+        clearUserSession();
+      }
+
+      async function submitAccountAuth() {
+        if (!serverOnline) { showAccountError('Авторизация доступна после запуска серверной версии сайта.'); return; }
+        const name = document.getElementById('accountNameInput').value.trim();
+        const email = document.getElementById('accountEmailInput').value.trim();
+        const password = document.getElementById('accountPasswordInput').value;
+        if (authMode === 'register' && name.length < 2) { showAccountError('Укажите имя длиной минимум 2 символа.'); return; }
+        if (!email || !password) { showAccountError('Заполните почту и пароль.'); return; }
+        const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+        const payload = authMode === 'register' ? { name, email, password } : { email, password };
+        const btn = document.getElementById('accountSubmitBtn');
+        btn.disabled = true; btn.textContent = 'Проверка...';
+        try {
+          const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 403 && data.banned) { showBlockedScreen(data); return; }
+          if (!response.ok) { showAccountError(data.error || 'Не удалось выполнить вход.'); return; }
+          setUserSession(data);
+          showToast(authMode === 'register' ? 'Аккаунт FROST BOOST создан' : 'Вы вошли в аккаунт');
+        } catch (error) {
+          showAccountError('Ошибка соединения с сервером.');
+        } finally {
+          btn.disabled = false; btn.textContent = authMode === 'register' ? 'Создать аккаунт' : 'Войти';
+        }
+      }
+
+      document.getElementById('accountOpenBtn').addEventListener('click', () => { setAuthMode('login'); openAccountModal(false); });
+      document.getElementById('accountProfileBtn').addEventListener('click', () => openAccountModal(true));
+      document.getElementById('accountCloseBtn').addEventListener('click', closeAccountModal);
+      document.getElementById('accountModal').addEventListener('click', (event) => { if (event.target.id === 'accountModal') closeAccountModal(); });
+      document.getElementById('accountTabLogin').addEventListener('click', () => setAuthMode('login'));
+      document.getElementById('accountTabRegister').addEventListener('click', () => setAuthMode('register'));
+      document.getElementById('accountSubmitBtn').addEventListener('click', submitAccountAuth);
+      document.getElementById('accountPasswordInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') submitAccountAuth(); });
+      document.getElementById('accountProfileLogout').addEventListener('click', () => { clearUserSession(); closeAccountModal(); showToast('Вы вышли из аккаунта'); });
+      document.getElementById('blockedLogoutBtn').addEventListener('click', () => { clearUserSession(); showToast('Вы вышли из аккаунта'); });
+
+      function applyMaintenanceUI() {
+        const globalOn = Boolean(siteSettings.maintenanceMode);
+        const isOwnerRoute = String(window.location.hash || '').toLowerCase() === '#owner';
+        const screen = document.getElementById('siteMaintenanceScreen');
+        const title = document.getElementById('maintenanceScreenTitle');
+        const message = document.getElementById('maintenanceScreenMessage');
+        if (title) title.textContent = siteSettings.maintenanceTitle || 'Техническое обслуживание';
+        if (message) message.textContent = siteSettings.maintenanceMessage || 'Сайт временно обновляется. Скоро вернёмся.';
+        if (screen) screen.style.display = globalOn && !isOwnerRoute ? 'flex' : 'none';
+        const flags = siteSettings.featureMaintenance || {};
+        const selectors = {
+          format: '[data-nav="format"]',
+          order: '[data-nav="order"], #copyOrderBtn',
+          reviews: '[data-nav="reviews"], #pubRevSubmitBtn',
+          calc: '[data-nav="calc"]',
+          gallery: '[data-nav="gallery"]',
+          ranks: '[data-nav="ranks"]',
+          faq: '[data-nav="faq"]'
+        };
+        Object.entries(selectors).forEach(([key, selector]) => {
+          document.querySelectorAll(selector).forEach((element) => {
+            const off = Boolean(flags[key]) || globalOn;
+            element.disabled = off;
+            element.classList.toggle('maintenance-disabled', off);
+            element.setAttribute('aria-disabled', String(off));
+            const existing = element.querySelector('.maintenance-tag');
+            if (off && !existing) {
+              const tag = document.createElement('span'); tag.className = 'maintenance-tag'; tag.textContent = 'Техработы';
+              element.appendChild(tag);
+            } else if (!off && existing) existing.remove();
+          });
+        });
+      }
+
+      async function renderAdminUsers() {
+        const list = document.getElementById('admUsersList');
+        const count = document.getElementById('admUserCount');
+        const stat = document.getElementById('admUserStat');
+        if (count) count.textContent = `${registeredUsers.length} аккаунтов`;
+        if (stat) stat.textContent = String(registeredUsers.length);
+        if (!list) return;
+        const query = (document.getElementById('admUsersSearch')?.value || '').trim().toLowerCase();
+        const users = registeredUsers.filter((user) => `${user.name || ''} ${user.email || ''}`.toLowerCase().includes(query));
+        if (!users.length) { list.innerHTML = '<div class="auth-hint">' + (registeredUsers.length ? 'По запросу ничего не найдено.' : 'Пока нет зарегистрированных пользователей.') + '</div>'; return; }
+        users.sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        list.innerHTML = users.map((user) => {
+          const date = user.createdAt ? new Date(user.createdAt) : null;
+          const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('ru-RU', { day:'2-digit', month:'long', year:'numeric' }) : 'Дата неизвестна';
+          const provider = String(user.provider || 'password').includes('Google') ? 'Google' : 'Почта и пароль';
+          const banned = Boolean(user.isBanned);
+          return `<article class="user-admin-card"><div class="user-admin-main"><div class="user-admin-name-row"><span class="user-admin-name">${escHtml(user.name || 'Без имени')}</span><span class="user-state-tag ${banned ? 'banned' : ''}">${banned ? 'Заблокирован' : 'Активен'}</span><span class="user-source-tag">${provider}</span></div><div class="user-admin-email">${escHtml(user.email || 'Без почты')}</div><div class="user-admin-meta">Зарегистрирован: ${escHtml(dateText)}</div>${banned && user.banReason ? `<div class="user-admin-reason">Причина: ${escHtml(user.banReason)}</div>` : ''}</div><button type="button" class="user-admin-action ${banned ? '' : 'ban'}" data-user-id="${escHtml(user.id)}" data-user-ban="${banned ? 'false' : 'true'}">${banned ? 'Разблокировать' : 'Заблокировать'}</button></article>`;
+        }).join('');
+      }
+
+      document.getElementById('admUsersSearch').addEventListener('input', renderAdminUsers);
+      document.getElementById('admUsersList').addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-user-id]');
+        if (!button) return;
+        const userId = button.dataset.userId;
+        const shouldBan = button.dataset.userBan === 'true';
+        let reason = '';
+        if (shouldBan) {
+          reason = window.prompt('Причина блокировки пользователя:', 'Нарушение правил') ?? null;
+          if (reason === null) return;
+          if (!window.confirm('Заблокировать этот аккаунт? Пользователь будет выведен из доступа при следующей проверке сессии.')) return;
+        } else if (!window.confirm('Снять блокировку с этого аккаунта?')) return;
+        button.disabled = true;
+        try {
+          const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/ban`, { method:'PATCH', headers:{ 'Content-Type':'application/json', 'x-admin-token':adminToken }, body:JSON.stringify({ banned:shouldBan, reason }) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) { showToast(data.error || 'Не удалось изменить статус пользователя'); return; }
+          const index = registeredUsers.findIndex((user) => user.id === userId);
+          if (index >= 0) registeredUsers[index] = data.user;
+          renderAdminUsers();
+          showToast(shouldBan ? 'Пользователь заблокирован' : 'Блокировка снята');
+        } catch (error) { showToast('Ошибка соединения с сервером'); }
+        finally { button.disabled = false; }
+      });
+
       function initRealGoogleAuth(clientId) {
         const slot = document.getElementById('googleAuthSlot');
-        const container = document.getElementById('googleAuthModalButton');
+        const container = document.getElementById('googleBtnContainer');
         if (!slot || !container || !clientId) return;
         slot.style.display = 'flex';
         if (document.getElementById('gsi-client-script')) return;
@@ -2873,9 +3163,10 @@
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ credential: response.credential }),
                 });
-                if (!res.ok) { showToast('Не удалось войти через Google'); return; }
-                const data = await res.json();
-                setAccount(data.user, data.token);
+                const data = await res.json().catch(() => ({}));
+                if (res.status === 403 && data.banned) { showBlockedScreen(data); return; }
+                if (!res.ok) { showAccountError(data.error || 'Не удалось войти через Google'); openAccountModal(false); return; }
+                setUserSession(data);
                 showToast('Вы вошли: ' + (googleUser.name || googleUser.email));
               } catch (e) {
                 showToast('Ошибка соединения при входе');
@@ -2895,12 +3186,7 @@
       }
 
       const gLogout = document.getElementById('googleLogoutBtn');
-      if (gLogout) {
-        gLogout.addEventListener('click', () => {
-          setAccount(null, '');
-          showToast('Вы вышли из Google-аккаунта');
-        });
-      }
+      if (gLogout) gLogout.addEventListener('click', () => { clearUserSession(); showToast('Вы вышли из аккаунта'); });
 
       const pubRevBtn = document.getElementById('pubRevSubmitBtn');
       if (pubRevBtn) {
@@ -2928,7 +3214,9 @@
                 return;
               }
               if (!res.ok) {
-                showToast('Не удалось отправить отзыв');
+                const errData = await res.json().catch(() => ({}));
+                if (res.status === 403 && errData.banned) { showBlockedScreen(errData); return; }
+                showToast(errData.error || 'Не удалось отправить отзыв');
                 return;
               }
               document.getElementById('pubRevText').value = '';
@@ -2974,6 +3262,7 @@
 
       function checkSecretAdminRoute() {
         const h = (window.location.hash || '').toLowerCase();
+        applyMaintenanceUI();
         if (h === '#owner') {
           switchView('admin');
           renderAdminPanel();
@@ -3007,6 +3296,7 @@
           adminToken = data.token;
           if (Array.isArray(data.orders)) savedOrders = data.orders;
           if (Array.isArray(data.reviews)) reviews = data.reviews;
+          if (Array.isArray(data.users)) registeredUsers = data.users;
           if (data.settings) siteSettings = { ...siteSettings, ...data.settings };
           document.getElementById('adminLockBox').style.display = 'none';
           document.getElementById('adminContent').style.display = 'block';
@@ -3039,6 +3329,7 @@
           history.replaceState(null, '', window.location.pathname + window.location.search);
         }
         switchView('home');
+        applyMaintenanceUI();
         showToast('Вы вышли из админки');
       });
 
@@ -3046,14 +3337,28 @@
         siteSettings.brandTitle = document.getElementById('admBrandTitle').value.trim() || 'FROST BOOST';
         siteSettings.ownerHandle = document.getElementById('admOwnerHandle').value.trim().replace(/^@/, '') || 'Uninp';
         siteSettings.channelHandle = document.getElementById('admChannelHandle').value.trim().replace(/^@/, '') || 'relallskyy1488';
-        await apiSync('/api/settings', 'PUT', siteSettings);
-        persistLocal(); applySettings();
+        siteSettings.maintenanceMode = document.getElementById('admMaintenanceMode').checked;
+        siteSettings.maintenanceTitle = document.getElementById('admMaintenanceTitle').value.trim() || 'Техническое обслуживание';
+        siteSettings.maintenanceMessage = document.getElementById('admMaintenanceMessage').value.trim() || 'Сайт временно обновляется. Скоро вернёмся.';
+        siteSettings.featureMaintenance = {
+          format: document.getElementById('admFeatureFormat').checked,
+          order: document.getElementById('admFeatureOrder').checked,
+          reviews: document.getElementById('admFeatureReviews').checked,
+          calc: document.getElementById('admFeatureCalc').checked,
+          gallery: document.getElementById('admFeatureGallery').checked,
+          ranks: document.getElementById('admFeatureRanks').checked,
+          faq: document.getElementById('admFeatureFaq').checked
+        };
+        const savedSettings = await apiSync('/api/settings', 'PUT', siteSettings);
+        if (!savedSettings) { showToast('Не удалось сохранить настройки. Проверьте соединение с сервером и войдите в админку снова.'); return; }
+        persistLocal(); applySettings(); applyMaintenanceUI();
         showToast('Настройки сохранены');
       });
 
       document.getElementById('admResetBtn').addEventListener('click', async () => {
-        siteSettings = { brandTitle: 'FROST BOOST', ownerHandle: 'Uninp', channelHandle: 'relallskyy1488' };
-        await apiSync('/api/settings', 'PUT', siteSettings);
+        siteSettings = { brandTitle: 'FROST BOOST', ownerHandle: 'Uninp', channelHandle: 'relallskyy1488', maintenanceMode: false, maintenanceTitle: 'Техническое обслуживание', maintenanceMessage: 'Сайт временно обновляется. Скоро вернёмся.', featureMaintenance: { format:false, order:false, reviews:false, calc:false, gallery:false, ranks:false, faq:false } };
+        const resetSettings = await apiSync('/api/settings', 'PUT', siteSettings);
+        if (!resetSettings) { showToast('Не удалось сбросить настройки'); return; }
         persistLocal(); applySettings();
         showToast('Настройки сброшены');
       });
@@ -3079,6 +3384,9 @@
       renderAdminPanel();
       detectServer().then(() => { checkSecretAdminRoute(); });
       checkSecretAdminRoute();
+      window.addEventListener('focus', restoreUserSession);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) restoreUserSession(); });
+      setInterval(() => { if (googleUserToken) restoreUserSession(); }, 60000);
 
       // Init
       updateCalc();

@@ -1,10 +1,13 @@
 {
   "name": "frost-boost",
-  "version": "1.1.0",
-  "description": "FROST BOOST - Standoff 2 Allies 2x2 boosting site with private admin, real reviews, and Google OAuth support",
+  "version": "1.2.0",
+  "description": "FROST BOOST website with user accounts, admin user management, bans and maintenance controls",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
     "express": "^4.19.2"
