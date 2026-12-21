@@ -1,15 +1,18 @@
 {
   "name": "frost-boost",
-  "version": "1.5.0",
-  "description": "FROST BOOST with individual administrator accounts, public admin profiles and user profile management",
+  "version": "1.7.0",
+  "description": "FROST BOOST with Neon PostgreSQL persistence, legacy JSON migration and database-backed SSE events",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "pg": "^8.13.1",
+    "express-async-errors": "^3.1.1"
   }
 }
