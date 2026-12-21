@@ -567,6 +567,22 @@ app.get('/api/tickets/mine', requireUser, (req, res) => {
   const data = readData();
   res.json({ tickets: data.tickets.filter((t) => t.userId === req.account.id).map((t) => ({ id:t.id, subject:t.subject, messages:t.messages, status:t.status, createdAt:t.createdAt, updatedAt:t.updatedAt })) });
 });
+app.post('/api/tickets/:id/messages', requireUser, (req, res) => {
+  const message = String(req.body?.message || '').trim().slice(0, 2000);
+  if (message.length < 2) return res.status(400).json({ error: 'Сообщение слишком короткое.' });
+  const data = readData();
+  const ticket = data.tickets.find((item) => item.id === req.params.id && item.userId === req.account.id);
+  if (!ticket) return res.status(404).json({ error: 'Тикет не найден.' });
+  if (ticket.status === 'closed') return res.status(409).json({ error: 'Тикет закрыт. Создайте новое обращение.' });
+  if (!Array.isArray(ticket.messages)) ticket.messages = [];
+  ticket.messages.push({ from: 'user', text: message, at: new Date().toISOString() });
+  ticket.status = 'open';
+  ticket.updatedAt = new Date().toISOString();
+  writeData(data);
+  recordActivity('ticket', `Новое сообщение в тикете: ${ticket.subject}`);
+  publishLive('ticket_updated', { ticketId: ticket.id, status: ticket.status, newMessage: true }, 'admin');
+  res.status(201).json({ ok: true });
+});
 app.get('/api/admin/tickets', requireAdmin, (req, res) => res.json({ tickets: readData().tickets }));
 app.patch('/api/admin/tickets/:id', requireAdmin, (req, res) => {
   const data = readData(), ticket = data.tickets.find((t) => t.id === req.params.id);
