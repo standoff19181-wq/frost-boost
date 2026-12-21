@@ -25,6 +25,11 @@ const MAX_AUTH_ATTEMPTS = 10;
 const WINDOW_MS = 15 * 60 * 1000;
 const ALLOWED_FEATURES = ['format', 'order', 'reviews', 'calc', 'gallery', 'ranks', 'faq'];
 const VALID_THEMES = ['frost-glass', 'arctic-neon', 'obsidian-ice', 'aurora-mint', 'crimson-zero'];
+const ADMIN_PATH_RAW = String(process.env.ADMIN_PATH || '/gate-fb-9x7k2q').trim();
+const ADMIN_PATH = ADMIN_PATH_RAW.startsWith('/') ? ADMIN_PATH_RAW : `/${ADMIN_PATH_RAW}`;
+const chatClients = new Set();
+const chatAttempts = new Map();
+const MAX_CHAT_PER_WINDOW = 20;
 
 function maskEmail(email) {
   const str = String(email || '').trim();
@@ -51,7 +56,7 @@ function publicAdmin(admin) {
     tag: admin.tag || 'STAFF',
     tagColor: admin.tagColor || '#38bdf8',
     bio: admin.bio || '',
-    theme: admin.theme || 'frost-glass',
+    theme: VALID_THEMES.includes(admin.theme) ? admin.theme : 'frost-glass',
     isOnline: Boolean(admin.isOnline),
     actionsCount: Number(admin.actionsCount || 0),
     createdAt: admin.createdAt || new Date().toISOString()
@@ -64,6 +69,13 @@ function privateAdmin(admin) {
     email: admin.email || '',
     maskedEmail: maskEmail(admin.email || '')
   };
+}
+
+function broadcastChat(event, payload) {
+  const frame = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+  for (const res of chatClients) {
+    try { res.write(frame); } catch (_) { chatClients.delete(res); }
+  }
 }
 
 const defaultData = {
@@ -84,6 +96,7 @@ const defaultData = {
   bannedDevices: [],
   admins: [],
   adminSessions: {},
+  chatMessages: [],
   sessionSecret: crypto.randomBytes(32).toString('hex')
 };
 
@@ -104,6 +117,7 @@ function readData() {
   data.announcements = Array.isArray(data.announcements) ? data.announcements : [];
   data.bannedDevices = Array.isArray(data.bannedDevices) ? data.bannedDevices : [];
   data.admins = Array.isArray(data.admins) ? data.admins : [];
+  data.chatMessages = Array.isArray(data.chatMessages) ? data.chatMessages : [];
   if (!data.adminSessions || typeof data.adminSessions !== 'object') data.adminSessions = {};
   if (data.settings.ownerHandle === 'Uninp84') data.settings.ownerHandle = 'Uninp';
   if (!data.sessionSecret) data.sessionSecret = defaultData.sessionSecret;
@@ -153,16 +167,15 @@ function resolveAdminFromToken(token) {
   if (entry && entry.adminId) {
     return data.admins.find((a) => a.id === entry.adminId) || null;
   }
-  if (mem) return data.admins[0] || { id: 'adm_owner', slug: 'uninp', name: data.settings.ownerHandle || 'Uninp', role: 'superadmin', tag: 'OWNER', tagColor: '#22c55e', email: '', bio: '', theme: 'frost-glass', isOnline: true, actionsCount: 0 };
+  if (mem) return data.admins[0] || null;
   return null;
 }
 
 function requireAdmin(req, res, next) {
-  const token = req.headers['x-admin-token'];
-  const admin = resolveAdminFromToken(token);
+  const admin = resolveAdminFromToken(req.headers['x-admin-token']);
   if (!admin) return res.status(401).json({ error: 'Unauthorized' });
   req.admin = admin;
-  req.adminToken = token;
+  req.adminToken = req.headers['x-admin-token'];
   next();
 }
 
@@ -307,6 +320,9 @@ if (!ADMIN_PASSWORD) {
 }
 
 app.use(express.json({ limit: '1mb' }));
+app.get(ADMIN_PATH, (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
 app.use(express.static(__dirname));
 
 // Public state: settings and approved reviews only.
@@ -423,7 +439,6 @@ app.post('/api/reviews/submit', (req, res) => {
   res.json({ ok: true, id: review.id });
 });
 
-
 async function ensureDefaultAdmins() {
   const data = readData();
   if (data.admins.length === 0 && ADMIN_PASSWORD) {
@@ -446,7 +461,13 @@ async function ensureDefaultAdmins() {
   }
 }
 
-// Admin login (supports individual per-admin password or legacy ADMIN_PASSWORD).
+// Check if current URL path is the secret admin gate (never leaks the path itself).
+app.get('/api/gate-check', (req, res) => {
+  const requested = String(req.query.path || '').trim();
+  res.json({ isGate: requested === ADMIN_PATH });
+});
+
+// Admin login (per-admin scrypt password + legacy ADMIN_PASSWORD fallback).
 app.post('/api/login', async (req, res) => {
   await ensureDefaultAdmins();
   const ip = getClientIp(req);
@@ -460,32 +481,22 @@ app.post('/api/login', async (req, res) => {
   const password = String(req.body?.password || '');
   if (!password) return res.status(400).json({ error: 'Введите пароль' });
 
-  let matchedAdmin = null;
+  let matched = null;
   if (identifier) {
     const candidate = data.admins.find(
       (a) => a.name.toLowerCase() === identifier || a.slug.toLowerCase() === identifier || String(a.email || '').toLowerCase() === identifier
     );
-    if (candidate && candidate.passwordHash && (await verifyPassword(password, candidate.passwordHash))) {
-      matchedAdmin = candidate;
-    } else if (candidate && candidate.role === 'superadmin' && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
-      matchedAdmin = candidate;
-    }
+    if (candidate && candidate.passwordHash && (await verifyPassword(password, candidate.passwordHash))) matched = candidate;
+    else if (candidate && candidate.role === 'superadmin' && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) matched = candidate;
   } else {
     for (const a of data.admins) {
-      if (a.passwordHash && (await verifyPassword(password, a.passwordHash))) {
-        matchedAdmin = a;
-        break;
-      }
+      if (a.passwordHash && (await verifyPassword(password, a.passwordHash))) { matched = a; break; }
     }
-    if (!matchedAdmin && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) {
-      matchedAdmin = data.admins[0] || null;
-    }
+    if (!matched && ADMIN_PASSWORD && safeEqualPassword(password, ADMIN_PASSWORD)) matched = data.admins[0] || null;
   }
 
-  if (!matchedAdmin) {
-    if (!data.admins.length && !ADMIN_PASSWORD) {
-      return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server' });
-    }
+  if (!matched) {
+    if (!data.admins.length && !ADMIN_PASSWORD) return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server' });
     loginAttempts.get(ip).count += 1;
     return res.status(403).json({ error: 'Неверный логин или пароль' });
   }
@@ -493,14 +504,14 @@ app.post('/api/login', async (req, res) => {
   loginAttempts.delete(ip);
   cleanupExpiredAdminTokens();
   const token = crypto.randomBytes(32).toString('hex');
-  matchedAdmin.isOnline = true;
-  data.adminSessions[token] = { adminId: matchedAdmin.id, createdAt: now };
+  matched.isOnline = true;
+  data.adminSessions[token] = { adminId: matched.id, createdAt: now };
   writeData(data);
-  adminTokens.set(token, { adminId: matchedAdmin.id, createdAt: now });
+  adminTokens.set(token, { adminId: matched.id, createdAt: now });
 
   res.json({
     token,
-    admin: privateAdmin(matchedAdmin),
+    admin: privateAdmin(matched),
     admins: data.admins.map(publicAdmin),
     settings: data.settings,
     reviews: data.reviews,
@@ -523,7 +534,6 @@ app.post('/api/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-// Check current admin session (used to toggle Control Site button).
 app.get('/api/admin/me', requireAdmin, (req, res) => {
   const data = readData();
   res.json({
@@ -538,11 +548,10 @@ app.get('/api/admin/me', requireAdmin, (req, res) => {
   });
 });
 
-// Public admin dossiers (no email or password ever exposed).
+// Public admin dossiers (no email/password ever returned).
 app.get('/api/admins', async (req, res) => {
   await ensureDefaultAdmins();
-  const data = readData();
-  res.json({ admins: data.admins.map(publicAdmin) });
+  res.json({ admins: readData().admins.map(publicAdmin) });
 });
 
 app.get('/api/admins/:slug/profile', async (req, res) => {
@@ -553,10 +562,9 @@ app.get('/api/admins/:slug/profile', async (req, res) => {
   if (!admin) return res.status(404).json({ error: 'Администратор не найден' });
   const caller = resolveAdminFromToken(req.headers['x-admin-token']);
   const canPrivate = Boolean(caller && (caller.id === admin.id || caller.role === 'superadmin'));
-  res.json({ admin: canPrivate ? privateAdmin(admin) : publicAdmin(admin), canEdit: Boolean(caller && caller.id === admin.id) });
+  res.json({ admin: canPrivate ? privateAdmin(admin) : publicAdmin(admin) });
 });
 
-// Admin updates own profile / tag / email / individual password / theme.
 app.patch('/api/admin/me/profile', requireAdmin, async (req, res) => {
   const data = readData();
   const admin = data.admins.find((a) => a.id === req.admin.id);
@@ -580,7 +588,6 @@ app.patch('/api/admin/me/profile', requireAdmin, async (req, res) => {
   res.json({ ok: true, admin: privateAdmin(admin), admins: data.admins.map(publicAdmin) });
 });
 
-// Multi-admin management (OWNER creates new admins with individual passwords).
 app.get('/api/admin/staff', requireAdmin, (req, res) => {
   const data = readData();
   const isOwner = req.admin.role === 'superadmin';
@@ -588,9 +595,7 @@ app.get('/api/admin/staff', requireAdmin, (req, res) => {
 });
 
 app.post('/api/admin/staff', requireAdmin, async (req, res) => {
-  if (req.admin.role !== 'superadmin') {
-    return res.status(403).json({ error: 'Добавлять админов может только OWNER' });
-  }
+  if (req.admin.role !== 'superadmin') return res.status(403).json({ error: 'Добавлять админов может только OWNER' });
   const { name, email, password, tag, tagColor, bio, role } = req.body || {};
   const cleanName = String(name || '').trim().slice(0, 32);
   if (cleanName.length < 2) return res.status(400).json({ error: 'Введите имя администратора' });
@@ -598,7 +603,7 @@ app.post('/api/admin/staff', requireAdmin, async (req, res) => {
   const data = readData();
   const slug = slugifyAdmin(cleanName);
   if (data.admins.some((a) => a.slug === slug || a.name.toLowerCase() === cleanName.toLowerCase())) {
-    return res.status(409).json({ error: 'Администратор с таким именем уже есть' });
+    return res.status(409).json({ error: 'Администратор с таким именем уже существует' });
   }
   const created = {
     id: crypto.randomUUID(),
@@ -616,13 +621,11 @@ app.post('/api/admin/staff', requireAdmin, async (req, res) => {
     createdAt: new Date().toISOString()
   };
   data.admins.push(created);
-  const caller = data.admins.find((a) => a.id === req.admin.id);
-  if (caller) caller.actionsCount = Number(caller.actionsCount || 0) + 1;
   writeData(data);
   res.status(201).json({ ok: true, admin: privateAdmin(created), admins: data.admins.map(publicAdmin) });
 });
 
-// User updates own profile: name, email, password, custom theme.
+// User profile updates (name, email, password, custom theme).
 app.patch('/api/profile', requireUser, async (req, res) => {
   const data = readData();
   const user = data.users.find((u) => u.id === req.account.id);
@@ -636,9 +639,7 @@ app.patch('/api/profile', requireUser, async (req, res) => {
   if (typeof email === 'string') {
     const cleanEmail = email.trim().toLowerCase().slice(0, 120);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return res.status(400).json({ error: 'Некорректная почта' });
-    if (data.users.some((u) => u.email === cleanEmail && u.id !== user.id)) {
-      return res.status(409).json({ error: 'Эта почта уже занята' });
-    }
+    if (data.users.some((u) => u.email === cleanEmail && u.id !== user.id)) return res.status(409).json({ error: 'Эта почта уже занята' });
     user.email = cleanEmail;
   }
   if (VALID_THEMES.includes(theme)) user.theme = theme;
@@ -652,6 +653,77 @@ app.patch('/api/profile', requireUser, async (req, res) => {
   }
   writeData(data);
   res.json({ ok: true, token: issueUserToken(user), user: publicUser(user) });
+});
+
+// Real-time General Chat (SSE + persistence).
+app.get('/api/chat/messages', (req, res) => {
+  const data = readData();
+  res.json({ messages: data.chatMessages.slice(-80) });
+});
+
+app.get('/api/chat/stream', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders && res.flushHeaders();
+  res.write('event: connected\ndata: {"ok":true}\n\n');
+  chatClients.add(res);
+  const keepAlive = setInterval(() => {
+    try { res.write(': ping\n\n'); } catch (_) {}
+  }, 25000);
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    chatClients.delete(res);
+  });
+});
+
+app.post('/api/chat/messages', (req, res) => {
+  if (!loginLimiter(chatAttempts, req, MAX_CHAT_PER_WINDOW)) {
+    return res.status(429).json({ error: 'Слишком много сообщений. Подождите немного.' });
+  }
+  if (deviceIsBanned(req.headers['x-device-id'])) {
+    return res.status(403).json({ error: 'Устройство заблокировано' });
+  }
+  const text = String(req.body?.text || '').trim().slice(0, 400);
+  if (!text) return res.status(400).json({ error: 'Введите сообщение' });
+
+  const admin = resolveAdminFromToken(req.headers['x-admin-token']);
+  const user = !admin ? getUserFromToken(requestUserToken(req)) : null;
+  if (user && user.isBanned && !banExpired(user)) {
+    return res.status(403).json({ error: 'Аккаунт заблокирован' });
+  }
+
+  const author = admin
+    ? admin.name
+    : user
+      ? user.name
+      : String(req.body?.author || 'Гость').trim().slice(0, 28) || 'Гость';
+
+  const msg = {
+    id: crypto.randomUUID(),
+    author,
+    text,
+    isAdmin: Boolean(admin),
+    adminSlug: admin ? admin.slug : '',
+    tag: admin ? admin.tag : '',
+    tagColor: admin ? admin.tagColor : '',
+    createdAt: new Date().toISOString()
+  };
+  const data = readData();
+  data.chatMessages.push(msg);
+  if (data.chatMessages.length > 120) data.chatMessages = data.chatMessages.slice(-120);
+  writeData(data);
+  broadcastChat('message', msg);
+  res.status(201).json({ ok: true, message: msg });
+});
+
+app.delete('/api/admin/chat/:id', requireAdmin, (req, res) => {
+  const data = readData();
+  const id = String(req.params.id || '');
+  data.chatMessages = data.chatMessages.filter((m) => m.id !== id);
+  writeData(data);
+  broadcastChat('delete', { id });
+  res.json({ ok: true });
 });
 
 // Public order submission.
@@ -780,4 +852,4 @@ app.delete('/api/reviews/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-ensureDefaultAdmins().then(() => app.listen(PORT, () => console.log(`FROST BOOST server running on http://localhost:${PORT}`)));
+ensureDefaultAdmins().then(() => app.listen(PORT, () => console.log(`FROST BOOST v1.5 running on http://localhost:${PORT} | Secret admin gate: http://localhost:${PORT}${ADMIN_PATH}`)));

@@ -1,7 +1,7 @@
 {
   "name": "frost-boost",
-  "version": "1.4.0",
-  "description": "FROST BOOST with Control Site RBAC, masked email profiles, custom themes, public admin dossiers and individual admin passwords",
+  "version": "1.5.0",
+  "description": "FROST BOOST v1.5 — live SSE chat, bento user profile, themes, unique secret admin path, public dossiers & per-admin passwords",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
