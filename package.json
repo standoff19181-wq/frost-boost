@@ -1,7 +1,7 @@
 {
   "name": "frost-boost",
   "version": "1.0.0",
-  "description": "FROST BOOST site + server-side admin panel",
+  "description": "FROST BOOST - Standoff 2 Allies 2x2 boosting site with private admin panel",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
