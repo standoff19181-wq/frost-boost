@@ -2579,6 +2579,7 @@
 
       const toastEl = document.getElementById('toast');
       let toastTimer = null;
+      window.__fbShowToast = showToast;
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add('show');
@@ -3648,7 +3649,7 @@
             await fetch('/api/logout', { method: 'POST', headers: { 'x-admin-token': adminToken } });
           } catch (e) {}
         }
-        adminToken = '';
+        adminToken = ''; window.__fbAdminToken = ''; window.__fbAdminSession = null; if (window.__fbUpdateOwnerBtn) window.__fbUpdateOwnerBtn();
         if (liveRole === 'admin') startLiveEvents('visitor');
         document.getElementById('adminQuickToggle').style.display = 'none';
         document.getElementById('adminLockBox').style.display = 'block';
@@ -3897,8 +3898,130 @@
       if (searchEl) searchEl.addEventListener('input', renderVisitors);
     })();
 
+  </script>
+
+  <button type="button" class="owner-launch-btn" id="ownerLaunchBtn">♛ Owner Command</button>
+
+  <div class="lg-backdrop" id="ownerCmdModal" role="dialog" aria-modal="true" aria-label="Owner Command Panel">
+    <div class="lg-shell">
+      <aside class="lg-side">
+        <div class="lg-brand">
+          <strong>♛ OWNER PANEL</strong>
+          <button type="button" class="lg-btn" id="ownerCmdClose" style="padding:4px 9px;">✕</button>
+        </div>
+        <button type="button" class="lg-nav active" data-lg-tab="overview">📊 Обзор системы</button>
+        <button type="button" class="lg-nav" data-lg-tab="staff">🛡 Администраторы</button>
+        <button type="button" class="lg-nav" data-lg-tab="audit">📜 История действий</button>
+        <button type="button" class="lg-nav" data-lg-tab="users">👥 Пользователи</button>
+        <button type="button" class="lg-nav" data-lg-tab="broadcast">📢 Команды & Рассылка</button>
+        <button type="button" class="lg-nav" data-lg-tab="security">🔐 База & Безопасность</button>
+      </aside>
+
+      <div class="lg-main">
+        <div class="lg-head">
+          <h3 id="lgTitle">Обзор системы</h3>
+          <button type="button" class="lg-btn lg-btn-gold" id="ownerRefreshBtn">↻ Обновить</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="lg-tab active" id="lg-tab-overview">
+          <div class="lg-kpis" id="lgKpis"></div>
+          <div class="lg-card" style="margin-top:12px;">
+            <strong style="font-size:13.5px;">Состояние сервера и базы</strong>
+            <div class="vis-meta" id="lgSysInfo" style="margin-top:8px; font-size:12.5px; line-height:1.7;">Загрузка…</div>
+          </div>
+        </div>
+
+        <!-- Tab: Staff RBAC -->
+        <div class="lg-tab" id="lg-tab-staff">
+          <div class="lg-card">
+            <strong style="font-size:14px; display:block; margin-bottom:10px;">Назначить администратора</strong>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <select class="order-input" id="owPickUser"><option value="">Выберите пользователя…</option></select>
+              <select class="order-input" id="owPickRole">
+                <option value="admin">ADMIN (уровень 70)</option>
+                <option value="moderator">MOD (уровень 50)</option>
+                <option value="support">SUPPORT (уровень 30)</option>
+              </select>
+              <input class="order-input" id="owPickTag" placeholder="Тег (напр. ADMIN)" maxlength="16" />
+              <input class="order-input" id="owPickPass" type="password" placeholder="Личный пароль админа (от 6 симв.)" autocomplete="new-password" />
+            </div>
+            <div class="lg-perms" id="owPermsBox"></div>
+            <button type="button" class="lg-btn lg-btn-gold" id="owAssignBtn" style="margin-top:10px;">Назначить права</button>
+          </div>
+          <div class="lg-card" style="margin-top:12px;">
+            <strong style="font-size:14px;">Действующие администраторы</strong>
+            <div id="owStaffList" style="margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Audit -->
+        <div class="lg-tab" id="lg-tab-audit">
+          <div class="lg-card">
+            <input class="order-input" id="owAuditSearch" placeholder="Фильтр по админу, действию или цели…" style="margin-bottom:8px;" />
+            <div id="owAuditList" style="max-height:480px; overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Users (Owner exclusive) -->
+        <div class="lg-tab" id="lg-tab-users">
+          <div class="lg-card">
+            <input class="order-input" id="owUserSearch" placeholder="Поиск по имени или почте…" style="margin-bottom:8px;" />
+            <div id="owUsersList" style="max-height:480px; overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <!-- Tab: Broadcast & Quick Commands -->
+        <div class="lg-tab" id="lg-tab-broadcast">
+          <div class="lg-card">
+            <strong style="font-size:14px; display:block; margin-bottom:8px;">Живая рассылка всем посетителям онлайн (SSE)</strong>
+            <textarea class="adm-textarea" id="owBroadcastText" placeholder="Например: Скидка 10% до полуночи по коду FROST10!"></textarea>
+            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+              <select class="order-input" id="owBroadcastLevel" style="max-width:170px;">
+                <option value="info">Инфо</option>
+                <option value="success">Успех / Акция</option>
+                <option value="warning">Важно</option>
+              </select>
+              <button type="button" class="lg-btn lg-btn-gold" id="owBroadcastBtn">Отправить всем</button>
+            </div>
+          </div>
+          <div class="lg-card" style="margin-top:12px;">
+            <strong style="font-size:14px; display:block; margin-bottom:8px;">Быстрые команды</strong>
+            <button type="button" class="lg-btn lg-btn-danger" id="owClearOrdersBtn">Очистить все заявки (orders)</button>
+          </div>
+        </div>
+
+        <!-- Tab: DB & Security -->
+        <div class="lg-tab" id="lg-tab-security">
+          <div class="lg-card">
+            <strong style="font-size:14px; display:block; margin-bottom:8px;">Безопасность сайта</strong>
+            <div class="lg-row">
+              <span>Разрешить новые регистрации</span>
+              <input type="checkbox" id="owRegToggle" checked />
+            </div>
+            <div class="lg-row">
+              <span>Режим Read-Only (только чтение)</span>
+              <input type="checkbox" id="owReadOnlyToggle" />
+            </div>
+            <button type="button" class="lg-btn lg-btn-gold" id="owSaveSecBtn" style="margin-top:10px;">Сохранить политики</button>
+          </div>
+          <div class="lg-card" style="margin-top:12px;">
+            <strong style="font-size:14px; display:block; margin-bottom:8px;">Управление базой данных (data.json)</strong>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="lg-btn" id="owExportDbBtn">⬇ Скачать бэкап JSON</button>
+              <button type="button" class="lg-btn" id="owCleanupDbBtn">🧹 Очистить старые баны и логи</button>
+              <button type="button" class="lg-btn lg-btn-danger" id="owPanicBtn">⚠ Panic: сбросить все сессии админов</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
     // === Owner Command Suite & RBAC ===
     (function() {
+      function showToast(msg) { if (typeof window.__fbShowToast === 'function') window.__fbShowToast(msg); else alert(msg); }
       const PERM_LABELS = {
         'users.view': 'Просмотр пользователей',
         'users.ban': 'Бан / разбан',
@@ -4172,125 +4295,17 @@
           await window.__fbOwnerRefresh();
         } catch (err) { showToast(err.message); }
       });
+      document.getElementById('ownerCmdModal').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const m = document.getElementById('ownerCmdModal');
+          if (m && m.classList.contains('open')) m.classList.remove('open');
+        }
+      });
+      if (window.__fbUpdateOwnerBtn) window.__fbUpdateOwnerBtn();
     })();
   </script>
-
-  <button type="button" class="owner-launch-btn" id="ownerLaunchBtn">♛ Owner Command</button>
-
-  <div class="lg-backdrop" id="ownerCmdModal" role="dialog" aria-modal="true" aria-label="Owner Command Panel">
-    <div class="lg-shell">
-      <aside class="lg-side">
-        <div class="lg-brand">
-          <strong>♛ OWNER PANEL</strong>
-          <button type="button" class="lg-btn" id="ownerCmdClose" style="padding:4px 9px;">✕</button>
-        </div>
-        <button type="button" class="lg-nav active" data-lg-tab="overview">📊 Обзор системы</button>
-        <button type="button" class="lg-nav" data-lg-tab="staff">🛡 Администраторы</button>
-        <button type="button" class="lg-nav" data-lg-tab="audit">📜 История действий</button>
-        <button type="button" class="lg-nav" data-lg-tab="users">👥 Пользователи</button>
-        <button type="button" class="lg-nav" data-lg-tab="broadcast">📢 Команды & Рассылка</button>
-        <button type="button" class="lg-nav" data-lg-tab="security">🔐 База & Безопасность</button>
-      </aside>
-
-      <div class="lg-main">
-        <div class="lg-head">
-          <h3 id="lgTitle">Обзор системы</h3>
-          <button type="button" class="lg-btn lg-btn-gold" id="ownerRefreshBtn">↻ Обновить</button>
-        </div>
-
-        <!-- Tab: Overview -->
-        <div class="lg-tab active" id="lg-tab-overview">
-          <div class="lg-kpis" id="lgKpis"></div>
-          <div class="lg-card" style="margin-top:12px;">
-            <strong style="font-size:13.5px;">Состояние сервера и базы</strong>
-            <div class="vis-meta" id="lgSysInfo" style="margin-top:8px; font-size:12.5px; line-height:1.7;">Загрузка…</div>
-          </div>
-        </div>
-
-        <!-- Tab: Staff RBAC -->
-        <div class="lg-tab" id="lg-tab-staff">
-          <div class="lg-card">
-            <strong style="font-size:14px; display:block; margin-bottom:10px;">Назначить администратора</strong>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <select class="order-input" id="owPickUser"><option value="">Выберите пользователя…</option></select>
-              <select class="order-input" id="owPickRole">
-                <option value="admin">ADMIN (уровень 70)</option>
-                <option value="moderator">MOD (уровень 50)</option>
-                <option value="support">SUPPORT (уровень 30)</option>
-              </select>
-              <input class="order-input" id="owPickTag" placeholder="Тег (напр. ADMIN)" maxlength="16" />
-              <input class="order-input" id="owPickPass" type="password" placeholder="Личный пароль админа (от 6 симв.)" autocomplete="new-password" />
-            </div>
-            <div class="lg-perms" id="owPermsBox"></div>
-            <button type="button" class="lg-btn lg-btn-gold" id="owAssignBtn" style="margin-top:10px;">Назначить права</button>
-          </div>
-          <div class="lg-card" style="margin-top:12px;">
-            <strong style="font-size:14px;">Действующие администраторы</strong>
-            <div id="owStaffList" style="margin-top:8px;"></div>
-          </div>
-        </div>
-
-        <!-- Tab: Audit -->
-        <div class="lg-tab" id="lg-tab-audit">
-          <div class="lg-card">
-            <input class="order-input" id="owAuditSearch" placeholder="Фильтр по админу, действию или цели…" style="margin-bottom:8px;" />
-            <div id="owAuditList" style="max-height:480px; overflow-y:auto;"></div>
-          </div>
-        </div>
-
-        <!-- Tab: Users (Owner exclusive) -->
-        <div class="lg-tab" id="lg-tab-users">
-          <div class="lg-card">
-            <input class="order-input" id="owUserSearch" placeholder="Поиск по имени или почте…" style="margin-bottom:8px;" />
-            <div id="owUsersList" style="max-height:480px; overflow-y:auto;"></div>
-          </div>
-        </div>
-
-        <!-- Tab: Broadcast & Quick Commands -->
-        <div class="lg-tab" id="lg-tab-broadcast">
-          <div class="lg-card">
-            <strong style="font-size:14px; display:block; margin-bottom:8px;">Живая рассылка всем посетителям онлайн (SSE)</strong>
-            <textarea class="adm-textarea" id="owBroadcastText" placeholder="Например: Скидка 10% до полуночи по коду FROST10!"></textarea>
-            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-              <select class="order-input" id="owBroadcastLevel" style="max-width:170px;">
-                <option value="info">Инфо</option>
-                <option value="success">Успех / Акция</option>
-                <option value="warning">Важно</option>
-              </select>
-              <button type="button" class="lg-btn lg-btn-gold" id="owBroadcastBtn">Отправить всем</button>
-            </div>
-          </div>
-          <div class="lg-card" style="margin-top:12px;">
-            <strong style="font-size:14px; display:block; margin-bottom:8px;">Быстрые команды</strong>
-            <button type="button" class="lg-btn lg-btn-danger" id="owClearOrdersBtn">Очистить все заявки (orders)</button>
-          </div>
-        </div>
-
-        <!-- Tab: DB & Security -->
-        <div class="lg-tab" id="lg-tab-security">
-          <div class="lg-card">
-            <strong style="font-size:14px; display:block; margin-bottom:8px;">Безопасность сайта</strong>
-            <div class="lg-row">
-              <span>Разрешить новые регистрации</span>
-              <input type="checkbox" id="owRegToggle" checked />
-            </div>
-            <div class="lg-row">
-              <span>Режим Read-Only (только чтение)</span>
-              <input type="checkbox" id="owReadOnlyToggle" />
-            </div>
-            <button type="button" class="lg-btn lg-btn-gold" id="owSaveSecBtn" style="margin-top:10px;">Сохранить политики</button>
-          </div>
-          <div class="lg-card" style="margin-top:12px;">
-            <strong style="font-size:14px; display:block; margin-bottom:8px;">Управление базой данных (data.json)</strong>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="lg-btn" id="owExportDbBtn">⬇ Скачать бэкап JSON</button>
-              <button type="button" class="lg-btn" id="owCleanupDbBtn">🧹 Очистить старые баны и логи</button>
-              <button type="button" class="lg-btn lg-btn-danger" id="owPanicBtn">⚠ Panic: сбросить все сессии админов</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 </body>
 </html>
